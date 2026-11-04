@@ -45,7 +45,9 @@ private fun calculateDistanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: 
 @Composable
 fun ShopsMapScreen(
     onBack: () -> Unit,
-    onShopClick: (Int) -> Unit
+    onShopClick: (Int) -> Unit,
+    userCity: String = "",
+    userRole: String = "buyer"
 ) {
     var shops by remember { mutableStateOf<List<ApiShop>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
@@ -86,9 +88,16 @@ fun ShopsMapScreen(
         isLoading = false
     }
 
-    val filteredShops = remember(shops, searchQuery, userLat, userLng) {
-        val base = if (searchQuery.isBlank()) shops
-        else shops.filter { it.name.contains(searchQuery, ignoreCase = true) || it.location.contains(searchQuery, ignoreCase = true) || it.category.contains(searchQuery, ignoreCase = true) }
+    val filteredShops = remember(shops, searchQuery, userLat, userLng, userCity, userRole) {
+        // Filter shops to show ONLY shops in user's city (unless Super Admin)
+        val cityFiltered = if (userRole == "super_admin" || userCity.isBlank()) {
+            shops
+        } else {
+            shops.filter { it.location.contains(userCity, ignoreCase = true) || it.location.isBlank() }
+        }
+
+        val base = if (searchQuery.isBlank()) cityFiltered
+        else cityFiltered.filter { it.name.contains(searchQuery, ignoreCase = true) || it.location.contains(searchQuery, ignoreCase = true) || it.category.contains(searchQuery, ignoreCase = true) }
 
         if (userLat != null && userLng != null) {
             base.sortedBy { shop ->
@@ -228,6 +237,8 @@ private fun XenderProximityRadar(
     userLng: Double?,
     onShopClick: (Int) -> Unit
 ) {
+    var zoomScale by remember { mutableStateOf(1.0f) }
+
     val infiniteTransition = rememberInfiniteTransition()
     val pulseProgress by infiniteTransition.animateFloat(
         initialValue = 0f,
@@ -249,7 +260,7 @@ private fun XenderProximityRadar(
         // ── Animated Concentric Radar Waves (Xender style) ──
         Canvas(modifier = Modifier.fillMaxSize()) {
             val center = center
-            val maxRadius = size.minDimension / 2f
+            val maxRadius = (size.minDimension / 2f) * zoomScale.coerceAtMost(1.8f)
 
             // Radar concentric orbit guide rings
             drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.35f, center = center, style = Stroke(width = 1.5.dp.toPx()))
@@ -267,6 +278,46 @@ private fun XenderProximityRadar(
                     center = center,
                     style = Stroke(width = (2.dp * (1f - progress)).toPx())
                 )
+            }
+        }
+
+        // ── Zoom Controls Overlay (Top Right) ──
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.Black.copy(alpha = 0.6f)
+            ) {
+                Text(
+                    "🔍 x${(zoomScale * 10).toInt() / 10.0}",
+                    color = Color.White,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+
+            IconButton(
+                onClick = { zoomScale = (zoomScale - 0.25f).coerceAtLeast(0.5f) },
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(Color.White.copy(alpha = 0.2f), CircleShape)
+            ) {
+                Icon(Icons.Default.Remove, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            }
+
+            IconButton(
+                onClick = { zoomScale = (zoomScale + 0.25f).coerceAtMost(2.5f) },
+                modifier = Modifier
+                    .size(32.dp)
+                    .background(Color.White.copy(alpha = 0.2f), CircleShape)
+            ) {
+                Icon(Icons.Default.Add, null, tint = Color.White, modifier = Modifier.size(18.dp))
             }
         }
 
@@ -325,8 +376,8 @@ private fun XenderProximityRadar(
 
             // Distribute angles evenly around 360 degrees
             val angleRad = (index * (2 * kotlin.math.PI / totalShops) - kotlin.math.PI / 2).toFloat()
-            val offsetX = (130 * radiusFactor * kotlin.math.cos(angleRad)).dp
-            val offsetY = (130 * radiusFactor * kotlin.math.sin(angleRad)).dp
+            val offsetX = (130 * radiusFactor * zoomScale * kotlin.math.cos(angleRad)).dp
+            val offsetY = (130 * radiusFactor * zoomScale * kotlin.math.sin(angleRad)).dp
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,

@@ -478,7 +478,9 @@ fun MainFlow(
             onShopClick = { id ->
                 appState.selectedShopId = id
                 appState.navigateTo(NavScreen.ShopPage)
-            }
+            },
+            userCity = userCity ?: "",
+            userRole = appState.userRole
         )
         NavScreen.EditProfile -> EditProfileScreen(
             onBack = { appState.goBack() },
