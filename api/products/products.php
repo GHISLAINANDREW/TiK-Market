@@ -325,10 +325,10 @@ try {
         $stmt->execute([$id, $userId]);
         if (!$stmt->fetch()) json(403, ['error' => 'Non autorisé']);
 
-        $stmt = $db->prepare('UPDATE products SET is_active = 0 WHERE id = ?');
+        $stmt = $db->prepare('DELETE FROM products WHERE id = ?');
         $stmt->execute([$id]);
 
-        json(200, ['message' => 'Produit désactivé']);
+        json(200, ['message' => 'Produit supprimé avec succès']);
     }
 
     json(405, ['error' => 'Méthode non autorisée']);

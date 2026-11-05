@@ -52,6 +52,7 @@ fun AddProductScreen(
             navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = Color.White) } },
             actions = {
                 TextButton(onClick = {
+                    if (saving) return@TextButton
                     saving = true
                     onSave(form)
                 }, enabled = !saving && form.title.isNotBlank() && form.price.isNotBlank()) {

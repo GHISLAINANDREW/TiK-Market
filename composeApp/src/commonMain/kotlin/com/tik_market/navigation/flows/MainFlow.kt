@@ -111,23 +111,24 @@ fun MainFlow(
                             shop = allShops.firstOrNull()
                         }
                         if (shop != null) {
+                            val isVideo = name.endsWith(".mp4", ignoreCase = true) || name.endsWith(".webm", ignoreCase = true) || name.endsWith(".mov", ignoreCase = true) || dataUrl.startsWith("data:video", ignoreCase = true) || name.contains("video", ignoreCase = true)
+                            val isText = name == "text" || dataUrl.startsWith("#")
+
                             val uploadedUrl = if (dataUrl.startsWith("data:")) {
-                                // Use the FFmpeg-optimized video endpoint for videos,
-                                // the standard image endpoint otherwise.
-                                val isVideo = name.endsWith(".mp4") || name.endsWith(".webm") || name.endsWith(".mov")
                                 if (isVideo) {
-                                    ApiClient.uploadVideo(dataUrl, name)?.videoUrl ?: ""
+                                    val result = ApiClient.uploadVideo(dataUrl, if (name.endsWith(".mp4")) name else "$name.mp4")
+                                    result?.videoUrl ?: ApiClient.uploadImage(dataUrl, "$name.mp4")
                                 } else {
                                     ApiClient.uploadImage(dataUrl, name)
                                 }
                             } else {
-                                dataUrl // it might be a color code or already uploaded URL
+                                dataUrl // color code or already uploaded URL
                             }
 
-                            // Use new dedicated stories API
+                            // Dedicated stories API mediaType
                             val mediaType = when {
-                                name.endsWith(".mp4") || name.endsWith(".webm") || name.endsWith(".mov") -> "video"
-                                name == "text" -> "text"
+                                isVideo -> "video"
+                                isText -> "text"
                                 else -> "image"
                             }
                             
@@ -139,7 +140,7 @@ fun MainFlow(
                             )
                             snackbarJob.cancel()
                             appState.refreshSignal++
-                            snackbarHostState.showSnackbar("✅ Story publiée ! Elle disparaîtra dans 24h.")
+                            snackbarHostState.showSnackbar("✅ Story publiée avec succès !")
                         } else {
                             snackbarJob.cancel()
                             snackbarHostState.showSnackbar("❌ Aucune boutique disponible. Créez une boutique d'abord.")

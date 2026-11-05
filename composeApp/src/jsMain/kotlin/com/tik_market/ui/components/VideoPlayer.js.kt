@@ -70,11 +70,15 @@ actual fun VideoPlayer(
         """)
 
         onDispose {
-            video.removeEventListener("ended", onEndedHandler)
-            video.pause()
-            video.removeAttribute("src")
-            video.load()
-            document.body?.removeChild(video)
+            try {
+                video.removeEventListener("ended", onEndedHandler)
+                video.pause()
+                video.removeAttribute("src")
+                video.load()
+                if (video.parentNode != null) {
+                    video.parentNode?.removeChild(video)
+                }
+            } catch (_: Throwable) {}
         }
     }
 

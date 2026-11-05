@@ -2,6 +2,7 @@ package com.tik_market.ui.misc
 
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -237,7 +240,9 @@ private fun XenderProximityRadar(
     userLng: Double?,
     onShopClick: (Int) -> Unit
 ) {
-    var zoomScale by remember { mutableStateOf(1.0f) }
+    var scale by remember { mutableStateOf(1.0f) }
+    var panX by remember { mutableStateOf(0f) }
+    var panY by remember { mutableStateOf(0f) }
 
     val infiniteTransition = rememberInfiniteTransition()
     val pulseProgress by infiniteTransition.animateFloat(
@@ -254,186 +259,173 @@ private fun XenderProximityRadar(
             .fillMaxWidth()
             .height(380.dp)
             .clip(RoundedCornerShape(20.dp))
-            .background(Color(0xFF0F172A)),
+            .background(Color(0xFF0F172A))
+            .pointerInput(Unit) {
+                detectTransformGestures { _, pan, zoom, _ ->
+                    scale = (scale * zoom).coerceIn(0.6f, 3.5f)
+                    panX += pan.x
+                    panY += pan.y
+                }
+            },
         contentAlignment = Alignment.Center
     ) {
-        // ── Animated Concentric Radar Waves (Xender style) ──
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val center = center
-            val maxRadius = (size.minDimension / 2f) * zoomScale.coerceAtMost(1.8f)
-
-            // Radar concentric orbit guide rings
-            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.35f, center = center, style = Stroke(width = 1.5.dp.toPx()))
-            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.65f, center = center, style = Stroke(width = 1.5.dp.toPx()))
-            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.90f, center = center, style = Stroke(width = 1.5.dp.toPx()))
-
-            // Expanding animated radar wave pulse rings
-            for (i in 0..2) {
-                val progress = (pulseProgress + i * 0.33f) % 1.0f
-                val radius = maxRadius * progress
-                val alpha = (1.0f - progress) * 0.4f
-                drawCircle(
-                    color = Color(0xFF22C55E).copy(alpha = alpha.coerceIn(0f, 1f)),
-                    radius = radius,
-                    center = center,
-                    style = Stroke(width = (2.dp * (1f - progress)).toPx())
-                )
-            }
-        }
-
-        // ── Zoom Controls Overlay (Top Right) ──
-        Row(
+        Box(
             modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                .fillMaxSize()
+                .graphicsLayer(
+                    scaleX = scale,
+                    scaleY = scale,
+                    translationX = panX,
+                    translationY = panY
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Color.Black.copy(alpha = 0.6f)
-            ) {
-                Text(
-                    "🔍 x${(zoomScale * 10).toInt() / 10.0}",
-                    color = Color.White,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
-            }
+            // ── Animated Concentric Radar Waves (Xender style) ──
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val center = center
+                val maxRadius = size.minDimension / 2f
 
-            IconButton(
-                onClick = { zoomScale = (zoomScale - 0.25f).coerceAtLeast(0.5f) },
-                modifier = Modifier
-                    .size(32.dp)
-                    .background(Color.White.copy(alpha = 0.2f), CircleShape)
-            ) {
-                Icon(Icons.Default.Remove, null, tint = Color.White, modifier = Modifier.size(18.dp))
-            }
+                // Radar concentric orbit guide rings
+                drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.35f, center = center, style = Stroke(width = 1.5.dp.toPx()))
+                drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.65f, center = center, style = Stroke(width = 1.5.dp.toPx()))
+                drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.90f, center = center, style = Stroke(width = 1.5.dp.toPx()))
 
-            IconButton(
-                onClick = { zoomScale = (zoomScale + 0.25f).coerceAtMost(2.5f) },
-                modifier = Modifier
-                    .size(32.dp)
-                    .background(Color.White.copy(alpha = 0.2f), CircleShape)
-            ) {
-                Icon(Icons.Default.Add, null, tint = Color.White, modifier = Modifier.size(18.dp))
-            }
-        }
-
-        // ── Center User Node ("Vous êtes ici") ──
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.align(Alignment.Center)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = Color(0xFF22C55E),
-                shadowElevation = 6.dp,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(Icons.Default.MyLocation, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                // Expanding animated radar wave pulse rings
+                for (i in 0..2) {
+                    val progress = (pulseProgress + i * 0.33f) % 1.0f
+                    val radius = maxRadius * progress
+                    val alpha = (1.0f - progress) * 0.4f
+                    drawCircle(
+                        color = Color(0xFF22C55E).copy(alpha = alpha.coerceIn(0f, 1f)),
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = (2.dp * (1f - progress)).toPx())
+                    )
                 }
             }
-            Spacer(Modifier.height(4.dp))
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = Color.Black.copy(alpha = 0.75f)
-            ) {
-                Text(
-                    "📍 Vous",
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                )
-            }
-        }
 
-        // ── Orbiting Nearby Shop Nodes ──
-        val displayShops = remember(shops, userLat, userLng) {
-            shops.take(8)
-        }
-
-        val totalShops = displayShops.size.coerceAtLeast(1)
-
-        displayShops.forEachIndexed { index, shop ->
-            val distKm = if (userLat != null && userLng != null && shop.latitude != 0.0 && shop.longitude != 0.0) {
-                calculateDistanceKm(userLat, userLng, shop.latitude, shop.longitude)
-            } else {
-                (index + 1) * 0.4
-            }
-
-            val distText = if (distKm < 1.0) "${(distKm * 1000).toInt()} m" else "${(distKm * 10).toInt() / 10.0} km"
-
-            // Determine orbit radius factor
-            val radiusFactor = when {
-                distKm < 0.5 -> 0.32f
-                distKm < 1.5 -> 0.62f
-                else -> 0.88f
-            }
-
-            // Distribute angles evenly around 360 degrees
-            val angleRad = (index * (2 * kotlin.math.PI / totalShops) - kotlin.math.PI / 2).toFloat()
-            val offsetX = (130 * radiusFactor * zoomScale * kotlin.math.cos(angleRad)).dp
-            val offsetY = (130 * radiusFactor * zoomScale * kotlin.math.sin(angleRad)).dp
-
+            // ── Center User Node ("Vous êtes ici") ──
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .offset(x = offsetX, y = offsetY)
-                    .clickable { onShopClick(shop.id) }
+                modifier = Modifier.align(Alignment.Center)
             ) {
                 Surface(
                     shape = CircleShape,
-                    color = Color.White,
-                    border = BorderStroke(2.dp, Color(0xFF22C55E)),
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.size(40.dp)
+                    color = Color(0xFF22C55E),
+                    shadowElevation = 6.dp,
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        val logo = shopLogos[shop.id]
-                        if (logo != null) {
-                            Image(
-                                bitmap = logo,
-                                contentDescription = shop.name,
-                                modifier = Modifier.fillMaxSize().clip(CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Text(
-                                shop.name.take(2).uppercase(),
-                                fontWeight = FontWeight.Bold,
-                                color = Orange,
-                                fontSize = 13.sp
-                            )
-                        }
+                        Icon(Icons.Default.MyLocation, null, tint = Color.White, modifier = Modifier.size(26.dp))
                     }
                 }
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = Color(0xFF22C55E)
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color.Black.copy(alpha = 0.75f)
                 ) {
                     Text(
-                        "📍 $distText",
+                        "📍 Vous",
                         color = Color.White,
-                        fontSize = 9.sp,
+                        fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
-                Text(
-                    shop.name,
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    modifier = Modifier.widthIn(max = 65.dp),
-                    textAlign = TextAlign.Center
-                )
             }
+
+            // ── Orbiting Nearby Shop Nodes ──
+            val displayShops = remember(shops, userLat, userLng) {
+                shops.take(8)
+            }
+
+            val totalShops = displayShops.size.coerceAtLeast(1)
+
+            displayShops.forEachIndexed { index, shop ->
+                val distKm = if (userLat != null && userLng != null && shop.latitude != 0.0 && shop.longitude != 0.0) {
+                    calculateDistanceKm(userLat, userLng, shop.latitude, shop.longitude)
+                } else {
+                    (index + 1) * 0.4
+                }
+
+                val distText = if (distKm < 1.0) "${(distKm * 1000).toInt()} m" else "${(distKm * 10).toInt() / 10.0} km"
+
+                val radiusFactor = when {
+                    distKm < 0.5 -> 0.32f
+                    distKm < 1.5 -> 0.62f
+                    else -> 0.88f
+                }
+
+                val angleRad = (index * (2 * kotlin.math.PI / totalShops) - kotlin.math.PI / 2).toFloat()
+                val offsetX = (130 * radiusFactor * kotlin.math.cos(angleRad)).dp
+                val offsetY = (130 * radiusFactor * kotlin.math.sin(angleRad)).dp
+
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier
+                        .offset(x = offsetX, y = offsetY)
+                        .clickable { onShopClick(shop.id) }
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color.White,
+                        border = BorderStroke(2.dp, Color(0xFF22C55E)),
+                        shadowElevation = 4.dp,
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            val logo = shopLogos[shop.id]
+                            if (logo != null) {
+                                Image(
+                                    bitmap = logo,
+                                    contentDescription = shop.name,
+                                    modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text(
+                                    shop.name.take(2).uppercase(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = Orange,
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = Color(0xFF22C55E)
+                    ) {
+                        Text(
+                            "📍 $distText",
+                            color = Color.White,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                        )
+                    }
+                    Text(
+                        shop.name,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier.widthIn(max = 65.dp),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        // Zoom Reset & Help overlay
+        Surface(
+            onClick = { scale = 1.0f; panX = 0f; panY = 0f },
+            shape = CircleShape,
+            color = Color.Black.copy(alpha = 0.6f),
+            modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)
+        ) {
+            Icon(Icons.Default.CenterFocusWeak, "Réinitialiser", tint = Color.White, modifier = Modifier.padding(8.dp).size(20.dp))
         }
     }
 }
