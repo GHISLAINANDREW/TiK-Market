@@ -386,7 +386,14 @@ fun HomeScreen(
             onPublishTextStory = {
                 showTextStoryDialog = false
                 val colorHex = when(textStoryColor) { 
-                    primary -> "#4CAF50"; secondary -> "#FF9800"; BlueAccent -> "#2196F3"; RedAccent -> "#F44336"; else -> "#333333" 
+                    Color(0xFF075E54) -> "#075E54"
+                    Color(0xFF8B5CF6) -> "#8B5CF6"
+                    Color(0xFFEC4899) -> "#EC4899"
+                    Color(0xFFF97316) -> "#F97316"
+                    Color(0xFF18181B) -> "#18181B"
+                    Color(0xFF2196F3) -> "#2196F3"
+                    Color(0xFFF44336) -> "#F44336"
+                    else -> "#075E54"
                 }
                 onAddStory(colorHex, "text", textStoryContent)
                 textStoryContent = ""
@@ -748,15 +755,23 @@ private fun HomeDialogs(
                     Text(s.backgroundColor, style = MaterialTheme.typography.labelSmall)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(top = 4.dp)
+                        modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())
                     ) {
-                        val secondary = MaterialTheme.colorScheme.secondary
-                        listOf(primary, secondary, BlueAccent, RedAccent, Color.DarkGray).forEach { color ->
+                        val colorList = listOf(
+                            Color(0xFF075E54),
+                            Color(0xFF8B5CF6),
+                            Color(0xFFEC4899),
+                            Color(0xFFF97316),
+                            Color(0xFF18181B),
+                            Color(0xFF2196F3),
+                            Color(0xFFF44336)
+                        )
+                        colorList.forEach { color ->
                             Box(
-                                Modifier.size(32.dp)
-                                    .clip(RoundedCornerShape(16.dp))
+                                Modifier.size(36.dp)
+                                    .clip(CircleShape)
                                     .background(color)
-                                    .border(if (textStoryColor == color) 2.dp else 0.dp, Color.White, RoundedCornerShape(16.dp))
+                                    .border(if (textStoryColor == color) 2.5.dp else 0.dp, Color.White, CircleShape)
                                     .clickable { onTextStoryColorChange(color) }
                             )
                         }

@@ -36,18 +36,27 @@ fun HomeStories(
 
     if (!isLoading && stories.isEmpty() && userRole != "vendor" && userRole != "admin" && userRole != "super_admin") return
 
-    // Group stories by author/shop so each vendor appears EXACTLY ONCE
+    // Group stories by author/shop so each vendor appears EXACTLY ONCE on their own card
     val authorGroups = remember(stories) {
         val list = mutableListOf<Pair<String, List<StoryItem>>>()
         val seen = mutableSetOf<String>()
         for (item in stories) {
-            val key = if (item.shopId > 0) "shop_${item.shopId}" else item.title
+            val key = when {
+                item.shopId > 0 -> "shop_${item.shopId}"
+                item.userId > 0 -> "user_${item.userId}"
+                else -> "title_${item.title}"
+            }
             if (key !in seen) {
                 seen.add(key)
-                val itemsForAuthor = stories.filter {
-                    (it.shopId > 0 && it.shopId == item.shopId) || (it.shopId <= 0 && it.title == item.title)
+                val itemsForAuthor = stories.filter { candidate ->
+                    when {
+                        item.shopId > 0 && candidate.shopId > 0 -> candidate.shopId == item.shopId
+                        item.userId > 0 && candidate.userId > 0 -> candidate.userId == item.userId
+                        else -> candidate.title == item.title
+                    }
                 }
-                list.add(item.title to itemsForAuthor)
+                val name = item.title.ifBlank { "Boutique" }
+                list.add(name to itemsForAuthor)
             }
         }
         list

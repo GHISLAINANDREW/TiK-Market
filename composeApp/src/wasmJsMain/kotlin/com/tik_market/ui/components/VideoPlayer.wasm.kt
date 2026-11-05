@@ -31,10 +31,12 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-${++videoIdCounter}" }
 
-    DisposableEffect(url) {
+    val safeUrl = remember(url) { com.tik_market.utils.UrlUtils.resolveSafeUrl(url) }
+
+    DisposableEffect(safeUrl) {
         val video = document.createElement("video") as HTMLVideoElement
         video.id = videoId
-        video.src = url
+        video.src = safeUrl
         video.style.apply {
             position = "fixed"
             top = "0"
@@ -46,7 +48,7 @@ actual fun VideoPlayer(
             zIndex = "0"
             setProperty("pointer-events", "none")
         }
-        video.muted = false
+        video.muted = true
         video.autoplay = true
         video.playsInline = true
         video.controls = false
@@ -63,9 +65,6 @@ actual fun VideoPlayer(
             document.body?.appendChild(video)
         }
 
-        // Try playing the video. Les navigateurs bloquent l'autoplay avec du son si
-        // l'utilisateur n'a pas interagi. On tente d'abord avec le son ; si la promesse
-        // est rejetée, on relance en mode muet pour au moins démarrer la lecture.
         try {
             video.play().catch {
                 video.muted = true

@@ -157,6 +157,8 @@ object ApiClient {
         // on tente les suivants et on mémorise celui qui fonctionne.
         var lastError: Exception? = null
         val startIndex = _activeBaseUrlIndex
+        val isMutating = method == "POST" || method == "PUT" || method == "DELETE"
+        
         for (offset in 0 until _baseUrls.size) {
             val index = (startIndex + offset) % _baseUrls.size
             val url = "${_baseUrls[index]}$path"
@@ -180,6 +182,11 @@ object ApiClient {
             } catch (e: Exception) {
                 if (isLoggingEnabled) println("[API] Error on ${_baseUrls[index]}: ${e.message}")
                 lastError = e
+                // Ne JAMAIS ré-exécuter une requête mutante (POST/PUT/DELETE) sur plusieurs URLs
+                // pour éviter la création de doublons en base de données.
+                if (isMutating) {
+                    break
+                }
             }
         }
         throw lastError ?: Exception("Erreur reseau")

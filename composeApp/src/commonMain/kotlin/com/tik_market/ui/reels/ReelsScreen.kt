@@ -1,5 +1,8 @@
 package com.tik_market.ui.reels
 
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -93,42 +96,6 @@ fun ReelsScreen(
             }
         }
         
-        // Up & Down scroll arrows (for Web and touch navigation)
-        if (reels.size > 1) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 16.dp, top = 120.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                if (pagerState.currentPage > 0) {
-                    IconButton(
-                        onClick = {
-                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage - 1) }
-                        },
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-                            .size(40.dp)
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.White, modifier = Modifier.size(24.dp))
-                    }
-                }
-                if (pagerState.currentPage < reels.size - 1) {
-                    IconButton(
-                        onClick = {
-                            scope.launch { pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                        },
-                        modifier = Modifier
-                            .background(Color.Black.copy(alpha = 0.4f), CircleShape)
-                            .size(40.dp)
-                    ) {
-                        Icon(Icons.Default.KeyboardArrowDown, null, tint = Color.White, modifier = Modifier.size(24.dp))
-                    }
-                }
-            }
-        }
-
         // Back Button
         IconButton(
             onClick = onBack,
@@ -152,9 +119,25 @@ private fun ReelItem(
     var comments by remember { mutableStateOf<List<ApiReelComment>>(emptyList()) }
     var commentText by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showBigHeart by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .pointerInput(reel.id) {
+                detectTapGestures(
+                    onDoubleTap = {
+                        if (!isLiked) {
+                            isLiked = true
+                            likes += 1
+                            scope.launch { ApiClient.likeReel(reel.id) }
+                        }
+                        showBigHeart = true
+                    }
+                )
+            }
+    ) {
         // 1. Video Player
         VideoPlayer(
             url = reel.videoUrl,
@@ -163,6 +146,22 @@ private fun ReelItem(
             quality = quality,
             onEnded = { }
         )
+
+        // 2. Animated Big Heart on Double-Tap
+        if (showBigHeart) {
+            LaunchedEffect(Unit) {
+                delay(800)
+                showBigHeart = false
+            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Default.Favorite,
+                    null,
+                    tint = Color.Red.copy(alpha = 0.9f),
+                    modifier = Modifier.size(110.dp)
+                )
+            }
+        }
 
         // 2. Gradient Overlay for readability
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f)), startY = 500f)))

@@ -56,6 +56,38 @@ data class StoryItem(
     val shopLogo: String? = null
 )
 
+private fun parseStoryColors(raw: String): Pair<Color, Color> {
+    if (raw.isBlank()) return Pair(Color(0xFF075E54), Color.White)
+    val parts = raw.split("|")
+    val bgHex = parts.getOrNull(0) ?: "#075E54"
+    val textHex = parts.getOrNull(1) ?: "#FFFFFF"
+    
+    val bgColor = when (bgHex) {
+        "#4CAF50" -> Color(0xFF4CAF50)
+        "#FF9800" -> Color(0xFFFF9800)
+        "#2196F3" -> Color(0xFF2196F3)
+        "#F44336" -> Color(0xFFF44336)
+        "#075E54" -> Color(0xFF075E54)
+        "#8B5CF6" -> Color(0xFF8B5CF6)
+        "#EC4899" -> Color(0xFFEC4899)
+        "#F97316" -> Color(0xFFF97316)
+        "#18181B" -> Color(0xFF18181B)
+        else -> try {
+            val clean = bgHex.trim().removePrefix("#")
+            if (clean.length == 6) Color(clean.toLong(16) or 0xFF000000)
+            else Color(0xFF075E54)
+        } catch (_: Exception) { Color(0xFF075E54) }
+    }
+
+    val textColor = try {
+        val clean = textHex.trim().removePrefix("#")
+        if (clean.length == 6) Color(clean.toLong(16) or 0xFF000000)
+        else Color.White
+    } catch (_: Exception) { Color.White }
+
+    return Pair(bgColor, textColor)
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StoryViewerScreen(
@@ -136,28 +168,55 @@ fun StoryViewerScreen(
         // Story image content
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (currentStory.mediaType == "text") {
-                val primary = MaterialTheme.colorScheme.primary
-                val secondary = MaterialTheme.colorScheme.secondary
-                val bgColor = when (currentStory.imageUrl) {
-                    "#4CAF50" -> primary
-                    "#FF9800" -> secondary
-                    "#2196F3" -> BlueAccent
-                    "#F44336" -> RedAccent
-                    else -> Color(0xFF333333)
-                }
+                val (bgColor, textColor) = parseStoryColors(currentStory.imageUrl)
                 Box(
                     Modifier.fillMaxSize().background(bgColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         currentStory.caption ?: "",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = Color.White,
+                        fontSize = 30.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = textColor,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(32.dp),
-                        lineHeight = 36.sp
+                        lineHeight = 40.sp
                     )
+                }
+            } else if (currentStory.mediaType == "voice" || currentStory.mediaType == "audio") {
+                // WhatsApp-style Voice Note Status Card
+                Box(
+                    Modifier.fillMaxSize().background(Color(0xFF075E54)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White.copy(alpha = 0.2f),
+                            modifier = Modifier.size(100.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Mic, null, tint = Color.White, modifier = Modifier.size(50.dp))
+                            }
+                        }
+                        Spacer(Modifier.height(20.dp))
+                        Text(
+                            "🎤 Statut Vocal",
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                        if (!currentStory.caption.isNullOrBlank()) {
+                            Spacer(Modifier.height(10.dp))
+                            Text(
+                                currentStory.caption,
+                                fontSize = 16.sp,
+                                color = Color.White.copy(alpha = 0.9f),
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 24.dp)
+                            )
+                        }
+                    }
                 }
             } else if (currentStory.mediaType == "video") {
                 // Use native video player for video stories
