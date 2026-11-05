@@ -145,7 +145,7 @@ try {
                     JOIN users u ON s.user_id = u.id
                     JOIN shops sh ON s.shop_id = sh.id
                     WHERE s.created_at >= NOW() - INTERVAL 24 HOUR
-                      AND (s.city LIKE ? OR s.city IS NULL)
+                      AND (s.city LIKE ? OR s.city IS NULL OR s.city = '' OR u.role = 'super_admin')
                     ORDER BY s.created_at DESC
                 ");
                 $stmt->execute(["%$city%"]);

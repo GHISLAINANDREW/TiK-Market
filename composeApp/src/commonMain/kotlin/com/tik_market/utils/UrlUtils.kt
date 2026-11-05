@@ -11,7 +11,7 @@ object UrlUtils {
      */
     fun resolveSafeUrl(url: String?): String {
         if (url.isNullOrBlank()) return ""
-        if (url.startsWith("data:")) return url
+        if (url.startsWith("data:") || url.startsWith("#")) return url
 
         val activeBase = ApiClient.baseUrl.trimEnd('/')
 

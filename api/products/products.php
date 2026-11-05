@@ -251,17 +251,21 @@ try {
         $stmt->execute([$shop_id, $title, $description, $price, $compare_price ?: null, $category, $image_url, $stock, $unit, $is_story]);
         $productId = (int)$db->lastInsertId();
 
-        // Notifier les abonnés de la boutique
-        $notifTitle = "Nouveau produit !";
-        $notifMsg = "'$title' vient d'être ajouté dans la boutique.";
-        $stmtSubs = $db->prepare('SELECT DISTINCT user_id FROM shop_favorites WHERE shop_id = ?');
-        $stmtSubs->execute([$shop_id]);
-        $subscribers = $stmtSubs->fetchAll();
-        if (!empty($subscribers)) {
-            $stmtNotif = $db->prepare('INSERT INTO notifications (user_id, title, message, type, related_id) VALUES (?, ?, ?, "product", ?)');
-            foreach ($subscribers as $sub) {
-                $stmtNotif->execute([(int)$sub['user_id'], $notifTitle, $notifMsg, $productId]);
+        // Notifier les abonnés de la boutique (en try-catch séparé)
+        try {
+            $notifTitle = "Nouveau produit !";
+            $notifMsg = "'$title' vient d'être ajouté dans la boutique.";
+            $stmtSubs = $db->prepare('SELECT DISTINCT user_id FROM shop_favorites WHERE shop_id = ?');
+            $stmtSubs->execute([$shop_id]);
+            $subscribers = $stmtSubs->fetchAll();
+            if (!empty($subscribers)) {
+                $stmtNotif = $db->prepare('INSERT INTO notifications (user_id, title, message, type, related_id) VALUES (?, ?, ?, "product", ?)');
+                foreach ($subscribers as $sub) {
+                    $stmtNotif->execute([(int)$sub['user_id'], $notifTitle, $notifMsg, $productId]);
+                }
             }
+        } catch (\Throwable $exNotif) {
+            error_log('[TiK-Market] Notification subscriber error (non-fatal): ' . $exNotif->getMessage());
         }
 
         // Return the full product
