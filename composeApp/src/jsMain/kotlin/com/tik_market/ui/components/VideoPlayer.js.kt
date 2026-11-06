@@ -9,14 +9,7 @@ import org.w3c.dom.events.Event
 import com.tik_market.utils.ConnectionQuality
 
 private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): String {
-    if (!url.contains("cloudinary.com")) return url
-    val qualityParam = when (quality) {
-        ConnectionQuality.GOOD    -> return url
-        ConnectionQuality.MEDIUM -> "q_auto:good"
-        ConnectionQuality.POOR   -> "q_auto:low"
-    }
-    val separator = if (url.contains("?")) "&" else "?"
-    return "$url${separator}$qualityParam"
+    return url
 }
 
 private var videoIdCounter = 0

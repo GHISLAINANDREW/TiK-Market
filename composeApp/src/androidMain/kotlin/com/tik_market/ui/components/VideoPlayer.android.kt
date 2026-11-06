@@ -47,7 +47,13 @@ actual fun VideoPlayer(
     }
 
     val isAudio = remember(playUri) {
-        playUri.endsWith(".mp3", true) || playUri.endsWith(".wav", true) || playUri.endsWith(".m4a", true) || playUri.endsWith(".aac", true) || playUri.contains("audio", true)
+        playUri.endsWith(".mp3", true) || 
+        playUri.endsWith(".wav", true) || 
+        playUri.endsWith(".m4a", true) || 
+        playUri.endsWith(".aac", true) || 
+        playUri.contains("audio", true) ||
+        playUri.contains("voice", true) ||
+        playUri.contains("voices", true)
     }
 
     if (isAudio) {

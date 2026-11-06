@@ -2,8 +2,8 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
-$verCode = 35;
-$verName = '1.0.35';
+$verCode = 36;
+$verName = '1.0.36';
 
 $vFile = __DIR__ . '/../version.properties';
 if (file_exists($vFile)) {
@@ -21,6 +21,6 @@ echo json_encode([
     'version_code' => $verCode,
     'version_name' => $verName,
     'apk_url' => 'https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk',
-    'release_notes' => "Mise à jour v$verName : Nom TikMarket super admin & [Ville] Market admin, recadrage story, sauvegarde modèles et auto-update.",
+    'release_notes' => "Mise à jour v$verName : Résolution définitive de l'erreur Cloudinary query string, lecture vidéo Web/Android et mise à jour automatique.",
     'force_update' => false
 ]);
