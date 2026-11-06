@@ -688,6 +688,14 @@ private fun TrendingSoundPicker(
     val categories = listOf("Afrobeats", "Makossa", "Amapiano", "Gospel", "TikTok", "Chill")
     var selectedCategory by remember { mutableStateOf("Afrobeats") }
     var previewingUrl by remember { mutableStateOf<String?>(null) }
+    var phoneSongName by remember { mutableStateOf<String?>(null) }
+
+    val pickAudioFromPhone = com.tik_market.ui.components.rememberPickFileLauncher { dataUrl ->
+        if (!dataUrl.isNullOrBlank()) {
+            phoneSongName = "Musique sélectionnée depuis le téléphone 🎵"
+            onSoundSelected(dataUrl)
+        }
+    }
 
     val allTracks = remember {
         listOf(
@@ -721,10 +729,10 @@ private fun TrendingSoundPicker(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("🎵 Musique par Catégorie", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            Text("🎵 Musique de Story", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             if (selectedSound != null) {
                 TextButton(
-                    onClick = { onSoundSelected(null); previewingUrl = null },
+                    onClick = { onSoundSelected(null); previewingUrl = null; phoneSongName = null },
                     contentPadding = PaddingValues(0.dp)
                 ) {
                     Text("Retirer la musique", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
@@ -733,6 +741,26 @@ private fun TrendingSoundPicker(
         }
 
         Spacer(Modifier.height(4.dp))
+
+        // Phone audio picker button
+        OutlinedButton(
+            onClick = { pickAudioFromPhone() },
+            modifier = Modifier.fillMaxWidth().height(38.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+        ) {
+            Icon(Icons.Default.AudioFile, null, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                phoneSongName ?: "📂 Choisir une chanson sur mon téléphone",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+
+        Spacer(Modifier.height(8.dp))
 
         // Category Tabs
         Row(

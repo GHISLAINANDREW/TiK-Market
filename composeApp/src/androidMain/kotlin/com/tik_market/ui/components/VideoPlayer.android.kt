@@ -46,28 +46,56 @@ actual fun VideoPlayer(
         }
     }
 
-    AndroidView(
-        factory = { ctx ->
-            VideoView(ctx).apply {
-                setVideoURI(Uri.parse(playUri))
-                setOnPreparedListener { mp ->
-                    mp.isLooping = false
-                    if (isPlaying) start()
+    val isAudio = remember(playUri) {
+        playUri.endsWith(".mp3", true) || playUri.endsWith(".wav", true) || playUri.endsWith(".m4a", true) || playUri.endsWith(".aac", true) || playUri.contains("audio", true)
+    }
+
+    if (isAudio) {
+        DisposableEffect(playUri, isPlaying) {
+            var player: android.media.MediaPlayer? = try {
+                android.media.MediaPlayer().apply {
+                    setDataSource(playUri)
+                    setOnPreparedListener { if (isPlaying) start() }
+                    setOnCompletionListener { onEnded() }
+                    setOnErrorListener { _, _, _ -> onEnded(); true }
+                    prepareAsync()
                 }
-                setOnCompletionListener { onEnded() }
-                setOnErrorListener { _, _, _ ->
-                    onEnded()
-                    true
-                }
+            } catch (_: Exception) {
+                onEnded()
+                null
             }
-        },
-        modifier = modifier,
-        update = { vv ->
-            if (isPlaying) {
-                if (!vv.isPlaying) vv.start()
-            } else {
-                if (vv.isPlaying) vv.pause()
+
+            onDispose {
+                try {
+                    player?.stop()
+                    player?.release()
+                } catch (_: Exception) {}
             }
         }
-    )
+    } else {
+        AndroidView(
+            factory = { ctx ->
+                VideoView(ctx).apply {
+                    setVideoURI(Uri.parse(playUri))
+                    setOnPreparedListener { mp ->
+                        mp.isLooping = false
+                        if (isPlaying) start()
+                    }
+                    setOnCompletionListener { onEnded() }
+                    setOnErrorListener { _, _, _ ->
+                        onEnded()
+                        true
+                    }
+                }
+            },
+            modifier = modifier,
+            update = { vv ->
+                if (isPlaying) {
+                    if (!vv.isPlaying) vv.start()
+                } else {
+                    if (vv.isPlaying) vv.pause()
+                }
+            }
+        )
+    }
 }

@@ -9,12 +9,12 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg"/>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-html,body,#splash,#composeApp{width:100%;height:100%;overflow:hidden}
-html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#000}
-#composeApp{position:relative;z-index:1}
-#composeApp canvas{position:relative;z-index:2;background:transparent !important}
-#splash{position:fixed;top:0;left:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s ease}
-#splash.hidden{opacity:0;pointer-events:none}
+html,body,#composeApp{width:100%;height:100%;overflow:hidden;background:#000 !important}
+html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+#composeApp{position:relative;z-index:10;background:transparent !important}
+#composeApp canvas{position:relative;z-index:10;background:transparent !important}
+#splash{position:fixed;top:0;left:0;width:100%;height:100%;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s ease}
+#splash.hidden{display:none !important;opacity:0;pointer-events:none}
 .splash-icon{width:100px;height:100px;margin-bottom:20px}
 .splash-text{color:#1B5E20;font-size:22px;font-weight:700;margin-bottom:6px}
 .splash-sub{color:#666;font-size:13px;margin-bottom:40px}

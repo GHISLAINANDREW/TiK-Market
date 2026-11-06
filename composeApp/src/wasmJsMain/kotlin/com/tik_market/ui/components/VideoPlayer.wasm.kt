@@ -48,7 +48,7 @@ actual fun VideoPlayer(
             height = "100vh"
             objectFit = "cover"
             backgroundColor = "black"
-            zIndex = "-1"
+            zIndex = "1"
             setProperty("pointer-events", "none")
         }
         video.muted = false

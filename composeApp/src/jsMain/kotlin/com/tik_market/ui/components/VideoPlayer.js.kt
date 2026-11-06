@@ -48,7 +48,7 @@ actual fun VideoPlayer(
         style.setProperty("height", "100vh")
         style.setProperty("object-fit", "cover")
         style.setProperty("background-color", "black")
-        style.setProperty("z-index", "-1")
+        style.setProperty("z-index", "1")
         style.setProperty("pointer-events", "none")
         
         video.muted = false
