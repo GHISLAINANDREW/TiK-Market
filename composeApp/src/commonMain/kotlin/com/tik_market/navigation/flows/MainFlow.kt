@@ -99,12 +99,13 @@ fun MainFlow(
             },
             onAddStory = { dataUrl, name, caption ->
                 scope.launch {
+                    var snackbarJob: kotlinx.coroutines.Job? = null
                     try {
-                        val snackbarJob = launch {
+                        snackbarJob = launch {
                             snackbarHostState.showSnackbar("Préparation de la story...", duration = SnackbarDuration.Indefinite)
                         }
                         
-                        val userShop = ApiClient.fetchShopByVendor()
+                        val userShop = try { ApiClient.fetchShopByVendor() } catch (_: Exception) { null }
                         val targetShopId = userShop?.id ?: 0
 
                         val isVideo = name.endsWith(".mp4", ignoreCase = true) || name.endsWith(".webm", ignoreCase = true) || name.endsWith(".mov", ignoreCase = true) || dataUrl.startsWith("data:video", ignoreCase = true) || name.contains("video", ignoreCase = true)
@@ -138,11 +139,12 @@ fun MainFlow(
                             mediaType = mediaType,
                             caption = caption
                         )
-                        snackbarJob.cancel()
+                        snackbarJob?.cancel()
                         appState.refreshSignal++
                         snackbarHostState.showSnackbar("✅ Story publiée avec succès !")
                     } catch (e: Exception) {
-                        snackbarHostState.showSnackbar("❌ Erreur : ${e.message}")
+                        snackbarJob?.cancel()
+                        snackbarHostState.showSnackbar("❌ Erreur : ${e.message ?: "Échec de publication"}")
                     }
                 }
             },

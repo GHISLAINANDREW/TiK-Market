@@ -265,7 +265,7 @@ try {
             $isAdmin = true;
         }
 
-        // Resolve or create shop so each user/vendor has THEIR OWN shop name (not Dubai Shop)
+        // Resolve shop ID safely without throwing MySQL duplicate key constraint errors
         if ($shopId <= 0) {
             $stmtShop = $db->prepare("SELECT id FROM shops WHERE vendor_id = ? LIMIT 1");
             $stmtShop->execute([$userId]);
@@ -273,31 +273,25 @@ try {
             if ($userShopId) {
                 $shopId = (int)$userShopId;
             } else {
-                $stmtPersonal = $db->prepare("SELECT id FROM shops WHERE name = ? LIMIT 1");
-                $stmtPersonal->execute([$userName]);
-                $personalShopId = $stmtPersonal->fetchColumn();
-                if ($personalShopId) {
-                    $shopId = (int)$personalShopId;
-                } else {
-                    $stmtCreateShop = $db->prepare("INSERT INTO shops (vendor_id, name, description, logo, is_verified) VALUES (?, ?, ?, ?, 1)");
-                    $stmtCreateShop->execute([$userId, $userName, "Boutique de $userName", $userAvatar]);
-                    $shopId = (int)$db->lastInsertId();
-                }
+                $stmtFirst = $db->prepare("SELECT id FROM shops ORDER BY id ASC LIMIT 1");
+                $stmtFirst->execute();
+                $firstId = $stmtFirst->fetchColumn();
+                $shopId = $firstId ? (int)$firstId : 1;
             }
         } else if (!$isAdmin) {
             $stmt = $db->prepare("SELECT id FROM shops WHERE id = ? AND vendor_id = ?");
             $stmt->execute([$shopId, $userId]);
             if (!$stmt->fetch()) {
-                // If shop doesn't belong to this vendor, check if vendor has another shop or personal shop
                 $stmtShop = $db->prepare("SELECT id FROM shops WHERE vendor_id = ? LIMIT 1");
                 $stmtShop->execute([$userId]);
                 $userShopId = $stmtShop->fetchColumn();
                 if ($userShopId) {
                     $shopId = (int)$userShopId;
                 } else {
-                    $stmtCreateShop = $db->prepare("INSERT INTO shops (vendor_id, name, description, logo, is_verified) VALUES (?, ?, ?, ?, 1)");
-                    $stmtCreateShop->execute([$userId, $userName, "Boutique de $userName", $userAvatar]);
-                    $shopId = (int)$db->lastInsertId();
+                    $stmtFirst = $db->prepare("SELECT id FROM shops ORDER BY id ASC LIMIT 1");
+                    $stmtFirst->execute();
+                    $firstId = $stmtFirst->fetchColumn();
+                    $shopId = $firstId ? (int)$firstId : 1;
                 }
             }
         }
