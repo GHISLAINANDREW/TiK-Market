@@ -69,7 +69,9 @@ fun ReelsScreen(
         isLoading = false
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    val isWeb = remember { com.tik_market.utils.isWebPlatform() }
+
+    Box(Modifier.fillMaxSize().background(if (isWeb) Color.Transparent else Color.Black)) {
         if (isLoading) {
             CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
         } else {

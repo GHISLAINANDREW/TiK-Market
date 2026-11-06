@@ -2,7 +2,7 @@
   "version": 2,
   "public": true,
   "cleanUrls": true,
-  "outputDirectory": ".",
+  "outputDirectory": "web_dist",
   "buildCommand": "",
   "framework": null,
   "installCommand": "",

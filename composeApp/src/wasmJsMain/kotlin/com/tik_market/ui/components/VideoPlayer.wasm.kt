@@ -31,7 +31,10 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-${++videoIdCounter}" }
 
-    val safeUrl = remember(url) { com.tik_market.utils.UrlUtils.resolveSafeUrl(url) }
+    val safeUrl = remember(url, quality) {
+        val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
+        adaptCloudinaryQuality(resolved, quality)
+    }
 
     DisposableEffect(safeUrl) {
         val video = document.createElement("video") as HTMLVideoElement
@@ -41,14 +44,14 @@ actual fun VideoPlayer(
             position = "fixed"
             top = "0"
             left = "0"
-            width = "100%"
-            height = "100%"
-            objectFit = "contain"
+            width = "100vw"
+            height = "100vh"
+            objectFit = "cover"
             backgroundColor = "black"
-            zIndex = "0"
+            zIndex = "-1"
             setProperty("pointer-events", "none")
         }
-        video.muted = true
+        video.muted = false
         video.autoplay = true
         video.playsInline = true
         video.controls = false

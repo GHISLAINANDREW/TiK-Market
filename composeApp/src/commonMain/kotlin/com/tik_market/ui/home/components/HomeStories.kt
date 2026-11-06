@@ -44,7 +44,8 @@ fun HomeStories(
             val key = when {
                 item.shopId > 0 -> "shop_${item.shopId}"
                 item.userId > 0 -> "user_${item.userId}"
-                else -> "title_${item.title}"
+                item.title.isNotBlank() -> "title_${item.title}_${item.storyId}"
+                else -> "story_${item.storyId}"
             }
             if (key !in seen) {
                 seen.add(key)
@@ -52,7 +53,7 @@ fun HomeStories(
                     when {
                         item.shopId > 0 && candidate.shopId > 0 -> candidate.shopId == item.shopId
                         item.userId > 0 && candidate.userId > 0 -> candidate.userId == item.userId
-                        else -> candidate.title == item.title
+                        else -> candidate.storyId == item.storyId
                     }
                 }
                 val name = item.title.ifBlank { "Boutique" }
@@ -107,7 +108,9 @@ fun HomeStories(
                         isAllViewed = isAllViewed,
                         primary = primary,
                         onClick = {
-                            onStoryClick(groupItems, targetIndexInGroup)
+                            val targetStory = groupItems.getOrNull(targetIndexInGroup) ?: groupItems.firstOrNull()
+                            val globalIndex = if (targetStory != null) stories.indexOf(targetStory).coerceAtLeast(0) else 0
+                            onStoryClick(stories, globalIndex)
                         }
                     )
                 }

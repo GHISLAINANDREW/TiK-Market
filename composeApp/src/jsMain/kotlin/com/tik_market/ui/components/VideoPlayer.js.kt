@@ -31,7 +31,10 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-js-${++videoIdCounter}" }
 
-    val safeUrl = remember(url) { com.tik_market.utils.UrlUtils.resolveSafeUrl(url) }
+    val safeUrl = remember(url, quality) {
+        val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
+        adaptCloudinaryQuality(resolved, quality)
+    }
 
     DisposableEffect(safeUrl) {
         val video = document.createElement("video") as HTMLVideoElement
@@ -41,14 +44,14 @@ actual fun VideoPlayer(
         style.setProperty("position", "fixed")
         style.setProperty("top", "0")
         style.setProperty("left", "0")
-        style.setProperty("width", "100%")
-        style.setProperty("height", "100%")
-        style.setProperty("object-fit", "contain")
+        style.setProperty("width", "100vw")
+        style.setProperty("height", "100vh")
+        style.setProperty("object-fit", "cover")
         style.setProperty("background-color", "black")
-        style.setProperty("z-index", "0")
+        style.setProperty("z-index", "-1")
         style.setProperty("pointer-events", "none")
         
-        video.muted = true
+        video.muted = false
         video.autoplay = true
         video.setAttribute("playsinline", "true")
         video.setAttribute("webkit-playsinline", "true")
@@ -68,9 +71,7 @@ actual fun VideoPlayer(
         js("""
         var p = video.play();
         if (p && p.then) {
-            p.then(function() {
-                video.muted = false;
-            }).catch(function() {
+            p.catch(function() {
                 video.muted = true;
                 video.play();
             });

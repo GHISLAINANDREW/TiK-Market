@@ -104,6 +104,10 @@ fun HomeScreen(
     var showTextStoryDialog by remember { mutableStateOf(false) }
     var textStoryContent by remember { mutableStateOf("") }
     var textStoryColor by remember { mutableStateOf(primary) }
+    var textStoryTextColor by remember { mutableStateOf(Color.White) }
+    var selectedTrendingSound by remember { mutableStateOf<String?>(null) }
+    var showVoiceStoryDialog by remember { mutableStateOf(false) }
+    var voiceStoryMessage by remember { mutableStateOf("") }
 
     val pickPhoto = rememberMediaPickerLauncher(allowVideo = false) { result ->
         if (result != null) {
@@ -364,39 +368,51 @@ fun HomeScreen(
             onPickPhoto = { showStoryTypeDialog = false; pickPhoto() },
             onPickVideo = { showStoryTypeDialog = false; pickVideo() },
             onTextStory = { showStoryTypeDialog = false; showTextStoryDialog = true },
+            onVoiceStory = { showStoryTypeDialog = false; showVoiceStoryDialog = true },
             showCaptionDialog = showCaptionDialog,
             onDismissCaption = { showCaptionDialog = false },
             storyCaption = storyCaption,
             onCaptionChange = { storyCaption = it },
+            selectedTrendingSound = selectedTrendingSound,
+            onTrendingSoundChange = { selectedTrendingSound = it },
             onPublishMediaStory = { 
                 showCaptionDialog = false
                 val dataUrl = pendingStoryDataUrl
                 val fileName = pendingStoryFileName
                 if (dataUrl != null && fileName != null) {
-                    onAddStory(dataUrl, fileName, storyCaption.ifBlank { null })
+                    val finalCaption = (storyCaption.trim()) + if (!selectedTrendingSound.isNullOrBlank()) "||AUDIO:$selectedTrendingSound" else ""
+                    onAddStory(dataUrl, fileName, finalCaption.ifBlank { null })
                 }
                 storyCaption = ""
+                selectedTrendingSound = null
             },
             showTextStoryDialog = showTextStoryDialog,
             onDismissTextStory = { showTextStoryDialog = false },
             textStoryContent = textStoryContent,
             onTextStoryContentChange = { textStoryContent = it },
-            textStoryColor = textStoryColor,
-            onTextStoryColorChange = { textStoryColor = it },
+            textStoryBgColor = textStoryColor,
+            onTextStoryBgColorChange = { textStoryColor = it },
+            textStoryTextColor = textStoryTextColor,
+            onTextStoryTextColorChange = { textStoryTextColor = it },
             onPublishTextStory = {
                 showTextStoryDialog = false
-                val colorHex = when(textStoryColor) { 
-                    Color(0xFF075E54) -> "#075E54"
-                    Color(0xFF8B5CF6) -> "#8B5CF6"
-                    Color(0xFFEC4899) -> "#EC4899"
-                    Color(0xFFF97316) -> "#F97316"
-                    Color(0xFF18181B) -> "#18181B"
-                    Color(0xFF2196F3) -> "#2196F3"
-                    Color(0xFFF44336) -> "#F44336"
-                    else -> "#075E54"
-                }
-                onAddStory(colorHex, "text", textStoryContent)
+                val bgHex = colorToHex(textStoryColor)
+                val textHex = colorToHex(textStoryTextColor)
+                val colorPayload = "$bgHex|$textHex${if (!selectedTrendingSound.isNullOrBlank()) "|$selectedTrendingSound" else ""}"
+                onAddStory(colorPayload, "text", textStoryContent)
                 textStoryContent = ""
+                selectedTrendingSound = null
+            },
+            showVoiceStoryDialog = showVoiceStoryDialog,
+            onDismissVoiceStory = { showVoiceStoryDialog = false },
+            voiceStoryMessage = voiceStoryMessage,
+            onVoiceStoryMessageChange = { voiceStoryMessage = it },
+            onPublishVoiceStory = {
+                showVoiceStoryDialog = false
+                val audioUrl = selectedTrendingSound ?: "https://assets.mixkit.co/music/preview/mixkit-feeling-happy-5.mp3"
+                onAddStory(audioUrl, "voice", voiceStoryMessage.ifBlank { "Message vocal 🎙️" })
+                voiceStoryMessage = ""
+                selectedTrendingSound = null
             }
         )
     }
@@ -650,6 +666,51 @@ private fun FiltersSection(
     }
 }
 
+private fun colorToHex(color: Color): String {
+    val red = (color.red * 255).toInt()
+    val green = (color.green * 255).toInt()
+    val blue = (color.blue * 255).toInt()
+    return "#" + ((1 shl 24) + (red shl 16) + (green shl 8) + blue).toString(16).substring(1).uppercase()
+}
+
+@Composable
+private fun TrendingSoundPicker(
+    selectedSound: String?,
+    onSoundSelected: (String?) -> Unit
+) {
+    val sounds = listOf(
+        "Aucun son" to null,
+        "🎵 Afrobeats Hit" to "https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3",
+        "🔥 Amapiano Vibe" to "https://assets.mixkit.co/music/preview/mixkit-driving-ambition-32.mp3",
+        "🥁 Makossa Beat" to "https://assets.mixkit.co/music/preview/mixkit-hip-hop-02-738.mp3",
+        "✨ TikTok Chill" to "https://assets.mixkit.co/music/preview/mixkit-feeling-happy-5.mp3",
+        "🎷 Urban Groove" to "https://assets.mixkit.co/music/preview/mixkit-funky-one-384.mp3"
+    )
+
+    Column(Modifier.padding(vertical = 6.dp)) {
+        Text("🎵 Son / Musique Tendance (Snapchat)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(4.dp))
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            sounds.forEach { (label, url) ->
+                val isSelected = selectedSound == url
+                FilterChip(
+                    selected = isSelected,
+                    onClick = { onSoundSelected(url) },
+                    label = { Text(label, fontSize = 11.sp) },
+                    shape = RoundedCornerShape(14.dp),
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = MaterialTheme.colorScheme.primary,
+                        selectedLabelColor = Color.White
+                    )
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun HomeDialogs(
     showStoryTypeDialog: Boolean,
@@ -657,61 +718,45 @@ private fun HomeDialogs(
     onPickPhoto: () -> Unit,
     onPickVideo: () -> Unit,
     onTextStory: () -> Unit,
+    onVoiceStory: () -> Unit,
     showCaptionDialog: Boolean,
     onDismissCaption: () -> Unit,
     storyCaption: String,
     onCaptionChange: (String) -> Unit,
+    selectedTrendingSound: String?,
+    onTrendingSoundChange: (String?) -> Unit,
     onPublishMediaStory: () -> Unit,
     showTextStoryDialog: Boolean,
     onDismissTextStory: () -> Unit,
     textStoryContent: String,
     onTextStoryContentChange: (String) -> Unit,
-    textStoryColor: Color,
-    onTextStoryColorChange: (Color) -> Unit,
-    onPublishTextStory: () -> Unit
+    textStoryBgColor: Color,
+    onTextStoryBgColorChange: (Color) -> Unit,
+    textStoryTextColor: Color,
+    onTextStoryTextColorChange: (Color) -> Unit,
+    onPublishTextStory: () -> Unit,
+    showVoiceStoryDialog: Boolean,
+    onDismissVoiceStory: () -> Unit,
+    voiceStoryMessage: String,
+    onVoiceStoryMessageChange: (String) -> Unit,
+    onPublishVoiceStory: (String?) -> Unit
 ) {
     val s = LocalAppStrings.current
-    val primary = MaterialTheme.colorScheme.primary
 
     if (showStoryTypeDialog) {
-        AlertDialog(
-            onDismissRequest = onDismissStoryType,
-            title = { Text(s.addStory) },
-            text = { Text(s.addStoryHint) },
-            confirmButton = {
-                Column {
-                    TextButton(onClick = onPickPhoto) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.PhotoCamera, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(s.photo)
-                        }
-                    }
-                    TextButton(onClick = onPickVideo) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(s.video)
-                        }
-                    }
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = onTextStory) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.TextSnippet, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(s.textOnly)
-                    }
-                }
-            }
+        ModernStoryTypeDialog(
+            onDismiss = onDismissStoryType,
+            onPickPhoto = onPickPhoto,
+            onPickVideo = onPickVideo,
+            onTextStory = onTextStory,
+            onVoiceStory = onVoiceStory
         )
     }
 
     if (showCaptionDialog) {
         AlertDialog(
             onDismissRequest = onDismissCaption,
-            title = { Text(s.addCaption) },
+            title = { Text(s.addCaption, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text(s.addCaptionHint, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
@@ -721,65 +766,99 @@ private fun HomeDialogs(
                         onValueChange = onCaptionChange,
                         placeholder = { Text(s.yourMessage) },
                         modifier = Modifier.fillMaxWidth(),
-                        maxLines = 3
+                        maxLines = 3,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    TrendingSoundPicker(
+                        selectedSound = selectedTrendingSound,
+                        onSoundSelected = onTrendingSoundChange
                     )
                 }
             },
             confirmButton = {
-                Button(onClick = onPublishMediaStory) {
+                Button(onClick = onPublishMediaStory, shape = RoundedCornerShape(20.dp)) {
                     Text(s.publish)
                 }
             },
             dismissButton = {
-                TextButton(onClick = onPublishMediaStory) { // "Skip" acts as publish without caption
+                TextButton(onClick = onPublishMediaStory) {
                     Text(s.skip)
                 }
-            }
+            },
+            shape = RoundedCornerShape(20.dp)
         )
     }
 
     if (showTextStoryDialog) {
         AlertDialog(
             onDismissRequest = onDismissTextStory,
-            title = { Text(s.textStory) },
+            title = { Text(s.textStory, fontWeight = FontWeight.Bold) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     OutlinedTextField(
                         value = textStoryContent,
                         onValueChange = onTextStoryContentChange,
                         placeholder = { Text(s.whatDoYouWantToSay) },
-                        modifier = Modifier.fillMaxWidth().height(120.dp),
-                        colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = textStoryColor.copy(alpha = 0.1f))
+                        modifier = Modifier.fillMaxWidth().height(100.dp),
+                        shape = RoundedCornerShape(14.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = textStoryBgColor.copy(alpha = 0.15f),
+                            focusedTextColor = textStoryTextColor
+                        )
                     )
-                    Spacer(Modifier.height(12.dp))
-                    Text(s.backgroundColor, style = MaterialTheme.typography.labelSmall)
+                    Spacer(Modifier.height(10.dp))
+                    Text("🎨 Couleur de Fond", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())
                     ) {
-                        val colorList = listOf(
-                            Color(0xFF075E54),
-                            Color(0xFF8B5CF6),
-                            Color(0xFFEC4899),
-                            Color(0xFFF97316),
-                            Color(0xFF18181B),
-                            Color(0xFF2196F3),
-                            Color(0xFFF44336)
+                        val bgColors = listOf(
+                            Color(0xFF075E54), Color(0xFF8B5CF6), Color(0xFFEC4899),
+                            Color(0xFFF97316), Color(0xFF18181B), Color(0xFF2196F3),
+                            Color(0xFFF44336), Color(0xFFFACC15), Color(0xFF10B981)
                         )
-                        colorList.forEach { color ->
+                        bgColors.forEach { color ->
                             Box(
-                                Modifier.size(36.dp)
+                                Modifier.size(32.dp)
                                     .clip(CircleShape)
                                     .background(color)
-                                    .border(if (textStoryColor == color) 2.5.dp else 0.dp, Color.White, CircleShape)
-                                    .clickable { onTextStoryColorChange(color) }
+                                    .border(if (textStoryBgColor == color) 2.5.dp else 0.dp, Color.White, CircleShape)
+                                    .clickable { onTextStoryBgColorChange(color) }
                             )
                         }
                     }
+
+                    Spacer(Modifier.height(10.dp))
+                    Text("✏️ Couleur du Texte", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.padding(top = 4.dp).horizontalScroll(rememberScrollState())
+                    ) {
+                        val textColors = listOf(
+                            Color(0xFFFFFFFF), Color(0xFF111827), Color(0xFFFACC15),
+                            Color(0xFFF59E0B), Color(0xFFEF4444), Color(0xFF06B6D4), Color(0xFF10B981)
+                        )
+                        textColors.forEach { color ->
+                            Box(
+                                Modifier.size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(color)
+                                    .border(if (textStoryTextColor == color) 2.5.dp else 1.dp, Color.Gray, CircleShape)
+                                    .clickable { onTextStoryTextColorChange(color) }
+                            )
+                        }
+                    }
+
+                    Spacer(Modifier.height(10.dp))
+                    TrendingSoundPicker(
+                        selectedSound = selectedTrendingSound,
+                        onSoundSelected = onTrendingSoundChange
+                    )
                 }
             },
             confirmButton = {
-                Button(onClick = onPublishTextStory, enabled = textStoryContent.isNotBlank()) {
+                Button(onClick = onPublishTextStory, enabled = textStoryContent.isNotBlank(), shape = RoundedCornerShape(20.dp)) {
                     Text(s.publish)
                 }
             },
@@ -787,7 +866,301 @@ private fun HomeDialogs(
                 TextButton(onClick = onDismissTextStory) {
                     Text(s.cancel)
                 }
-            }
+            },
+            shape = RoundedCornerShape(20.dp)
         )
     }
+
+    if (showVoiceStoryDialog) {
+        VoiceStoryDialog(
+            onDismiss = onDismissVoiceStory,
+            voiceMessage = voiceStoryMessage,
+            onVoiceMessageChange = onVoiceStoryMessageChange,
+            selectedTrendingSound = selectedTrendingSound,
+            onTrendingSoundChange = onTrendingSoundChange,
+            onPublish = onPublishVoiceStory
+        )
+    }
+}
+
+@Composable
+private fun ModernStoryTypeDialog(
+    onDismiss: () -> Unit,
+    onPickPhoto: () -> Unit,
+    onPickVideo: () -> Unit,
+    onTextStory: () -> Unit,
+    onVoiceStory: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = null,
+        text = {
+            Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            "Créer une Story 🚀",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "Choisissez le format de votre publication",
+                            fontSize = 12.sp,
+                            color = TextSecondary
+                        )
+                    }
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Close, null, tint = TextSecondary)
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StoryTypeCard(
+                        title = "Photo",
+                        subtitle = "Musique & Filtre",
+                        icon = Icons.Default.PhotoCamera,
+                        gradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF512F), Color(0xFFDD2476))),
+                        modifier = Modifier.weight(1f),
+                        onClick = onPickPhoto
+                    )
+                    StoryTypeCard(
+                        title = "Vidéo HD",
+                        subtitle = "Jusqu'à 60 sec",
+                        icon = Icons.Default.PlayArrow,
+                        gradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF8E2DE2), Color(0xFF4A00E0))),
+                        modifier = Modifier.weight(1f),
+                        onClick = onPickVideo
+                    )
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StoryTypeCard(
+                        title = "Texte",
+                        subtitle = "Couleurs & Styles",
+                        icon = Icons.Default.TextSnippet,
+                        gradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF11998E), Color(0xFF38EF7D))),
+                        modifier = Modifier.weight(1f),
+                        onClick = onTextStory
+                    )
+                    StoryTypeCard(
+                        title = "Vocal 🎙️",
+                        subtitle = "Enregistrement direct",
+                        icon = Icons.Default.Mic,
+                        gradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFFFF9900), Color(0xFFFF5E00))),
+                        modifier = Modifier.weight(1f),
+                        onClick = onVoiceStory
+                    )
+                }
+            }
+        },
+        confirmButton = {},
+        shape = RoundedCornerShape(24.dp),
+        containerColor = MaterialTheme.colorScheme.surface
+    )
+}
+
+@Composable
+private fun StoryTypeCard(
+    title: String,
+    subtitle: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    gradient: androidx.compose.ui.graphics.Brush,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = modifier
+            .height(105.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable { onClick() },
+        shape = RoundedCornerShape(18.dp),
+        shadowElevation = 4.dp
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(gradient)
+                .padding(12.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White.copy(alpha = 0.25f),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                    }
+                }
+                Column {
+                    Text(title, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 15.sp)
+                    Text(subtitle, color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VoiceStoryDialog(
+    onDismiss: () -> Unit,
+    voiceMessage: String,
+    onVoiceMessageChange: (String) -> Unit,
+    selectedTrendingSound: String?,
+    onTrendingSoundChange: (String?) -> Unit,
+    onPublish: (String?) -> Unit
+) {
+    var isRecording by remember { mutableStateOf(false) }
+    var recordingSec by remember { mutableStateOf(0) }
+    var recordedVoiceDataUrl by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(isRecording) {
+        if (isRecording) {
+            recordingSec = 0
+            while (isRecording) {
+                delay(1000)
+                recordingSec++
+            }
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = {
+            if (isRecording) {
+                com.tik_market.ui.chat.stopVoiceRecording { _, _ -> }
+            }
+            onDismiss()
+        },
+        title = { Text("🎙️ Enregistrer une Story Vocale", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    "Appuyez sur le micro pour enregistrer votre message vocal :",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                )
+
+                Spacer(Modifier.height(16.dp))
+
+                // Big Interactive Microphone Button
+                Box(contentAlignment = Alignment.Center) {
+                    if (isRecording) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFEF4444).copy(alpha = 0.2f),
+                            modifier = Modifier.size(90.dp)
+                        ) {}
+                    }
+
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isRecording) Color(0xFFEF4444) else MaterialTheme.colorScheme.primary,
+                        shadowElevation = 6.dp,
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clickable {
+                                if (!isRecording) {
+                                    isRecording = true
+                                    com.tik_market.ui.chat.startVoiceRecording()
+                                } else {
+                                    isRecording = false
+                                    com.tik_market.ui.chat.stopVoiceRecording { dataUrl, _ ->
+                                        recordedVoiceDataUrl = dataUrl
+                                    }
+                                }
+                            }
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                if (isRecording) Icons.Default.Stop else Icons.Default.Mic,
+                                null,
+                                tint = Color.White,
+                                modifier = Modifier.size(36.dp)
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(10.dp))
+
+                if (isRecording) {
+                    Text(
+                        "⏺️ Enregistrement en cours... 00:${if (recordingSec < 10) "0" else ""}$recordingSec",
+                        color = Color(0xFFEF4444),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                } else if (recordedVoiceDataUrl != null) {
+                    Text(
+                        "✅ Enregistrement audio prêt ! ($recordingSec sec)",
+                        color = Color(0xFF10B981),
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
+                    )
+                } else {
+                    Text(
+                        "Cliquez pour démarrer l'enregistrement",
+                        color = TextSecondary,
+                        fontSize = 11.sp
+                    )
+                }
+
+                Spacer(Modifier.height(16.dp))
+
+                OutlinedTextField(
+                    value = voiceMessage,
+                    onValueChange = onVoiceMessageChange,
+                    placeholder = { Text("Titre / Légende de votre statut vocal...") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp)
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                TrendingSoundPicker(
+                    selectedSound = selectedTrendingSound,
+                    onSoundSelected = onTrendingSoundChange
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onPublish(recordedVoiceDataUrl) },
+                enabled = recordedVoiceDataUrl != null || voiceMessage.isNotBlank(),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Text("Publier la Voice Story")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = {
+                if (isRecording) {
+                    com.tik_market.ui.chat.stopVoiceRecording { _, _ -> }
+                }
+                onDismiss()
+            }) {
+                Text("Annuler")
+            }
+        },
+        shape = RoundedCornerShape(24.dp)
+    )
 }

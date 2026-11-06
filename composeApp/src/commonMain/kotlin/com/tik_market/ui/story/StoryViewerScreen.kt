@@ -56,11 +56,12 @@ data class StoryItem(
     val shopLogo: String? = null
 )
 
-private fun parseStoryColors(raw: String): Pair<Color, Color> {
-    if (raw.isBlank()) return Pair(Color(0xFF075E54), Color.White)
+private fun parseStoryColors(raw: String): Triple<Color, Color, String?> {
+    if (raw.isBlank()) return Triple(Color(0xFF075E54), Color.White, null)
     val parts = raw.split("|")
     val bgHex = parts.getOrNull(0) ?: "#075E54"
     val textHex = parts.getOrNull(1) ?: "#FFFFFF"
+    val audioUrl = parts.getOrNull(2)?.takeIf { it.startsWith("http") || it.startsWith("data:") }
     
     val bgColor = when (bgHex) {
         "#4CAF50" -> Color(0xFF4CAF50)
@@ -72,6 +73,9 @@ private fun parseStoryColors(raw: String): Pair<Color, Color> {
         "#EC4899" -> Color(0xFFEC4899)
         "#F97316" -> Color(0xFFF97316)
         "#18181B" -> Color(0xFF18181B)
+        "#FACC15" -> Color(0xFFFACC15)
+        "#06B6D4" -> Color(0xFF06B6D4)
+        "#10B981" -> Color(0xFF10B981)
         else -> try {
             val clean = bgHex.trim().removePrefix("#")
             if (clean.length == 6) Color(clean.toLong(16) or 0xFF000000)
@@ -85,7 +89,7 @@ private fun parseStoryColors(raw: String): Pair<Color, Color> {
         else Color.White
     } catch (_: Exception) { Color.White }
 
-    return Pair(bgColor, textColor)
+    return Triple(bgColor, textColor, audioUrl)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -160,21 +164,41 @@ fun StoryViewerScreen(
         }
     }
 
+    val isWeb = remember { com.tik_market.utils.isWebPlatform() }
+    val (bgColor, textColor, textAudioUrl) = parseStoryColors(currentStory.imageUrl)
+    val captionAudioUrl = currentStory.caption?.substringAfter("||AUDIO:", "")?.takeIf { it.startsWith("http") }
+    val displayCaption = currentStory.caption?.substringBefore("||AUDIO:") ?: ""
+
+    val bgAudioUrl = when {
+        currentStory.mediaType == "voice" || currentStory.mediaType == "audio" -> currentStory.imageUrl.takeIf { it.startsWith("http") }
+        currentStory.mediaType == "text" -> textAudioUrl
+        else -> captionAudioUrl
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black)
+            .background(if (isWeb && currentStory.mediaType == "video") Color.Transparent else Color.Black)
     ) {
-        // Story image content
+        // Optional Background Sound / Audio Player for Photo, Text & Voice Stories
+        if (!bgAudioUrl.isNullOrBlank()) {
+            VideoPlayer(
+                url = bgAudioUrl,
+                modifier = Modifier.size(1.dp),
+                isPlaying = !isPaused,
+                quality = quality
+            )
+        }
+
+        // Story content
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (currentStory.mediaType == "text") {
-                val (bgColor, textColor) = parseStoryColors(currentStory.imageUrl)
                 Box(
                     Modifier.fillMaxSize().background(bgColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        currentStory.caption ?: "",
+                        displayCaption.ifBlank { currentStory.caption ?: "" },
                         fontSize = 30.sp,
                         fontWeight = FontWeight.Bold,
                         color = textColor,
@@ -184,32 +208,32 @@ fun StoryViewerScreen(
                     )
                 }
             } else if (currentStory.mediaType == "voice" || currentStory.mediaType == "audio") {
-                // WhatsApp-style Voice Note Status Card
+                // Snapchat / WhatsApp style Voice Note Status Card
                 Box(
-                    Modifier.fillMaxSize().background(Color(0xFF075E54)),
+                    Modifier.fillMaxSize().background(bgColor),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Surface(
                             shape = CircleShape,
                             color = Color.White.copy(alpha = 0.2f),
-                            modifier = Modifier.size(100.dp)
+                            modifier = Modifier.size(110.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Mic, null, tint = Color.White, modifier = Modifier.size(50.dp))
+                                Icon(Icons.Default.Mic, null, tint = Color.White, modifier = Modifier.size(56.dp))
                             }
                         }
                         Spacer(Modifier.height(20.dp))
                         Text(
-                            "🎤 Statut Vocal",
-                            fontSize = 22.sp,
+                            "🎙️ Story Vocale",
+                            fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
-                        if (!currentStory.caption.isNullOrBlank()) {
-                            Spacer(Modifier.height(10.dp))
+                        if (displayCaption.isNotBlank()) {
+                            Spacer(Modifier.height(12.dp))
                             Text(
-                                currentStory.caption,
+                                displayCaption,
                                 fontSize = 16.sp,
                                 color = Color.White.copy(alpha = 0.9f),
                                 textAlign = TextAlign.Center,
@@ -432,8 +456,27 @@ fun StoryViewerScreen(
                 }
             }
 
+            // ── Music badge (if background audio attached) ──
+            if (!bgAudioUrl.isNullOrBlank()) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Black.copy(alpha = 0.6f),
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.3f)),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                    ) {
+                        Icon(Icons.Default.MusicNote, null, tint = Color(0xFFFFD700), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Son Tendance 🎵", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
             // ── Caption / Note (if present) ──
-            if (!currentStory.caption.isNullOrBlank() && currentStory.mediaType != "text") {
+            if (displayCaption.isNotBlank() && currentStory.mediaType != "text") {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -442,7 +485,7 @@ fun StoryViewerScreen(
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(
-                        currentStory.caption,
+                        displayCaption,
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium,

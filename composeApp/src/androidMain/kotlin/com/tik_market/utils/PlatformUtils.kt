@@ -143,7 +143,7 @@ actual fun downloadFile(url: String, filename: String) {
                         } catch (_: Exception) {}
 
                         Toast.makeText(context, "✅ Téléchargement terminé ! Installation...", Toast.LENGTH_LONG).show()
-                        installApk(context, filename)
+                        installApk(context, filename, downloadId)
                     }
                 }
             }
@@ -155,6 +155,7 @@ actual fun downloadFile(url: String, filename: String) {
                     Context.RECEIVER_EXPORTED
                 )
             } else {
+                @Suppress("UnspecifiedRegisterReceiverFlag")
                 context.registerReceiver(
                     onComplete,
                     IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
@@ -179,18 +180,32 @@ actual fun downloadFile(url: String, filename: String) {
     }
 }
 
-private fun installApk(context: Context, filename: String) {
+private fun installApk(context: Context, filename: String, downloadId: Long = -1L) {
     try {
-        val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), filename)
-        if (!file.exists()) {
-            Toast.makeText(context, "❌ Fichier APK introuvable dans Téléchargements.", Toast.LENGTH_SHORT).show()
-            return
-        }
+        val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+        var apkUri: Uri? = if (downloadId > 0) {
+            try { downloadManager.getUriForDownloadedFile(downloadId) } catch (_: Exception) { null }
+        } else null
 
-        val apkUri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-        } else {
-            Uri.fromFile(file)
+        if (apkUri == null) {
+            val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), filename)
+            val altFile = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), filename)
+            val targetFile = when {
+                file.exists() -> file
+                altFile.exists() -> altFile
+                else -> null
+            }
+
+            if (targetFile == null) {
+                Toast.makeText(context, "❌ Fichier APK introuvable dans Téléchargements.", Toast.LENGTH_SHORT).show()
+                return
+            }
+
+            apkUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
+            } else {
+                Uri.fromFile(targetFile)
+            }
         }
 
         val installIntent = Intent(Intent.ACTION_VIEW).apply {

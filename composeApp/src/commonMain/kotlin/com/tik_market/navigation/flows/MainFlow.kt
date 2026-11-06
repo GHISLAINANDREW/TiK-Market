@@ -112,12 +112,15 @@ fun MainFlow(
                         }
                         if (shop != null) {
                             val isVideo = name.endsWith(".mp4", ignoreCase = true) || name.endsWith(".webm", ignoreCase = true) || name.endsWith(".mov", ignoreCase = true) || dataUrl.startsWith("data:video", ignoreCase = true) || name.contains("video", ignoreCase = true)
+                            val isVoice = name == "voice" || dataUrl.startsWith("data:audio", ignoreCase = true) || name.endsWith(".mp3", ignoreCase = true) || name.endsWith(".wav", ignoreCase = true) || name.endsWith(".m4a", ignoreCase = true)
                             val isText = name == "text" || dataUrl.startsWith("#")
 
                             val uploadedUrl = if (dataUrl.startsWith("data:")) {
                                 if (isVideo) {
                                     val result = ApiClient.uploadVideo(dataUrl, if (name.endsWith(".mp4")) name else "$name.mp4")
                                     result?.videoUrl ?: ApiClient.uploadImage(dataUrl, "$name.mp4")
+                                } else if (isVoice) {
+                                    ApiClient.uploadImage(dataUrl, "$name.mp3")
                                 } else {
                                     ApiClient.uploadImage(dataUrl, name)
                                 }
@@ -128,6 +131,7 @@ fun MainFlow(
                             // Dedicated stories API mediaType
                             val mediaType = when {
                                 isVideo -> "video"
+                                isVoice -> "voice"
                                 isText -> "text"
                                 else -> "image"
                             }
