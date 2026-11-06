@@ -79,12 +79,12 @@ fun App(onExit: () -> Unit = {}, initialScreen: NavScreen = NavScreen.Splash) {
     LaunchedEffect(Unit) {
         if (!com.tik_market.utils.isWebPlatform()) {
             try {
+                delay(1200)
                 val latest = ApiClient.fetchLatestAppVersion()
                 val currentVersion = com.tik_market.utils.getAppVersionCode()
                 if (latest != null && latest.versionCode > currentVersion && latest.apkUrl.isNotBlank()) {
-                    // Auto-update: download APK in background and prompt installer seamlessly
                     val downloadUrl = latest.apkUrl.ifBlank { "https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk" }
-                    com.tik_market.utils.downloadFile(downloadUrl, "TiK-Market_v${latest.versionName}.apk")
+                    com.tik_market.utils.downloadFile(downloadUrl, "TiK-Market_latest.apk")
                 }
             } catch (_: Exception) {}
         }

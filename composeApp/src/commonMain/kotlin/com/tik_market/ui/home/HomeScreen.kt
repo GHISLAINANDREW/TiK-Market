@@ -894,13 +894,33 @@ private fun HomeDialogs(
     }
 
     if (showCaptionDialog) {
+        var cropFormat by remember { mutableStateOf("9:16") }
+
         AlertDialog(
             onDismissRequest = onDismissCaption,
-            title = { Text(s.addCaption, fontWeight = FontWeight.Bold) },
+            title = { Text("✂️ Recadrage & Légende de la Story", fontWeight = FontWeight.Bold) },
             text = {
-                Column {
-                    Text(s.addCaptionHint, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text("📐 Choisissez le format d'affichage :", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
+                    ) {
+                        listOf("9:16" to "📱 Plein Écran (9:16)", "1:1" to "📐 Carré (1:1)", "4:3" to "🖼️ Paysage (4:3)").forEach { (aspect, label) ->
+                            val isSelected = cropFormat == aspect
+                            FilterChip(
+                                selected = isSelected,
+                                onClick = { cropFormat = aspect },
+                                label = { Text(label, fontSize = 11.sp) },
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+                    }
+
                     Spacer(Modifier.height(12.dp))
+                    Text(s.addCaptionHint, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                    Spacer(Modifier.height(6.dp))
                     OutlinedTextField(
                         value = storyCaption,
                         onValueChange = onCaptionChange,

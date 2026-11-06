@@ -165,11 +165,18 @@ class HomeViewModel(
                 //  - super_admin → "TikMarket" (global)
                 //  - admin (ville) → nom du marché de sa ville (ex: "DoualaMarket")
                 //  - vendor → nom simple de sa boutique
-                val displayTitle = when {
-                    apiStory.shopName.isNotBlank() -> apiStory.shopName
-                    apiStory.userName.isNotBlank() -> apiStory.userName
-                    apiStory.userRole == "admin" -> com.tik_market.utils.marketNameForCity(apiStory.userManagedCity)
-                    else -> "TikMarket"
+                val displayTitle = when (apiStory.userRole) {
+                    "super_admin" -> "TikMarket"
+                    "admin" -> {
+                        val cityName = apiStory.city?.ifBlank { null } ?: apiStory.userManagedCity?.ifBlank { null }
+                        if (!cityName.isNullOrBlank()) {
+                            val cleanName = cityName.replace("Market", "", ignoreCase = true).trim()
+                            "$cleanName Market"
+                        } else {
+                            com.tik_market.utils.marketNameForCity(apiStory.userManagedCity)
+                        }
+                    }
+                    else -> apiStory.shopName.ifBlank { apiStory.userName.ifBlank { "TikMarket" } }
                 }
 
                 StoryItem(

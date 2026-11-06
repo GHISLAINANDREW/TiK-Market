@@ -2,8 +2,8 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
-$verCode = 33;
-$verName = '1.0.33';
+$verCode = 35;
+$verName = '1.0.35';
 
 $vFile = __DIR__ . '/../version.properties';
 if (file_exists($vFile)) {
@@ -21,6 +21,6 @@ echo json_encode([
     'version_code' => $verCode,
     'version_name' => $verName,
     'apk_url' => 'https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk',
-    'release_notes' => "Mise à jour v$verName : Correction complète de la lecture vidéo et vocale Web, sélection de musique téléphone/catégories et auto-update.",
+    'release_notes' => "Mise à jour v$verName : Nom TikMarket super admin & [Ville] Market admin, recadrage story, sauvegarde modèles et auto-update.",
     'force_update' => false
 ]);

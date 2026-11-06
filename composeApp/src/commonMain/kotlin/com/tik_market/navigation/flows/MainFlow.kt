@@ -139,6 +139,19 @@ fun MainFlow(
                             mediaType = mediaType,
                             caption = caption
                         )
+                        // Save in database as template/hero item for other users to discover
+                        try {
+                            ApiClient.createHeroItem(
+                                ApiCreateHeroBody(
+                                    title = caption ?: "Story modèle",
+                                    subtitle = "Inspiration story",
+                                    imageUrl = uploadedUrl,
+                                    mediaType = mediaType,
+                                    shopId = if (targetShopId > 0) targetShopId else null
+                                )
+                            )
+                        } catch (_: Exception) {}
+
                         snackbarJob?.cancel()
                         appState.refreshSignal++
                         snackbarHostState.showSnackbar("✅ Story publiée avec succès !")
