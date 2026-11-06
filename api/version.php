@@ -20,7 +20,7 @@ if (file_exists($vFile)) {
 echo json_encode([
     'version_code' => $verCode,
     'version_name' => $verName,
-    'apk_url' => 'https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk',
-    'release_notes' => "Mise à jour v$verName : Résolution définitive de l'erreur Cloudinary query string, lecture vidéo Web/Android et mise à jour automatique.",
+    'apk_url' => "https://github.com/GHISLAINANDREW/TiK-Market/releases/download/v$verName/TiK-Market_v$verName.apk",
+    'release_notes' => "Mise à jour v$verName : Correctifs vidéo Wasm/Web, lecture audio vocale data URI, auto-update instantané.",
     'force_update' => false
 ]);

@@ -19,6 +19,21 @@ actual fun playAudio(url: String, onProgress: (Float) -> Unit, onCompletion: () 
         return
     }
 
+    if (url.startsWith("data:") || url.startsWith("blob:")) {
+        val audio = window.asDynamic().Audio(url)
+        window.asDynamic().__currentAudio = audio
+        audio.ontimeupdate = {
+            if (audio.duration > 0) onProgress((audio.currentTime as Double / audio.duration as Double).toFloat())
+        }
+        audio.onended = {
+            onProgress(1.0f)
+            onCompletion()
+        }
+        audio.onerror = { onCompletion() }
+        audio.play().catch { onCompletion() }
+        return
+    }
+
     val playFunc = window.asDynamic().playAudioJs
     if (playFunc != null) {
         playFunc(url, onProgress, onCompletion)

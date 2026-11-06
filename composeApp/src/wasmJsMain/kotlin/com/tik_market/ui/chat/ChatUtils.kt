@@ -45,8 +45,17 @@ private external fun playChatSoundJs()
             onCompletion();
             return;
         }
-        
-        fetch(url, { headers: { 'bypass-tunnel-reminder': 'true' } })
+
+        if (url.indexOf('data:') === 0 || url.indexOf('blob:') === 0) {
+            const audio = new Audio(url);
+            window.__currentAudio = audio;
+            let ended = false;
+            audio.ontimeupdate = () => { if (!ended && audio.duration > 0) onProgress(audio.currentTime / audio.duration); };
+            audio.onended = () => { if (!ended) { ended = true; onProgress(1.0); onCompletion(); if (window.__currentAudio === audio) window.__currentAudio = null; } };
+            audio.onerror = () => { if (!ended) { ended = true; onCompletion(); if (window.__currentAudio === audio) window.__currentAudio = null; } };
+            audio.play().catch(e => { if (!ended) { ended = true; onCompletion(); if (window.__currentAudio === audio) window.__currentAudio = null; } });
+            return;
+        }
             .then(response => {
                 if (!response.ok) throw new Error('HTTP ' + response.status);
                 return response.blob();
