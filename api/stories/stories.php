@@ -242,31 +242,68 @@ try {
         $caption = trim($input['caption'] ?? '');
         $duration = (int)($input['duration'] ?? 0);
 
-        if ($shopId <= 0 || $mediaUrl === '') {
-            json(400, ['error' => 'shop_id et media_url requis']);
+        if ($mediaUrl === '') {
+            json(400, ['error' => 'media_url requis']);
         }
 
-        // Verify vendor owns the shop (skip for admins)
+        // Get user details
         $isAdmin = false;
         $userRole = 'buyer';
         $managedCity = null;
-        $stmt = $db->prepare("SELECT role, managed_city FROM users WHERE id = ?");
+        $userName = 'Utilisateur';
+        $userAvatar = null;
+        $stmt = $db->prepare("SELECT name, role, managed_city, avatar FROM users WHERE id = ?");
         $stmt->execute([$userId]);
         $userRow = $stmt->fetch();
         if ($userRow) {
             $userRole = $userRow['role'];
             $managedCity = $userRow['managed_city'];
+            $userName = $userRow['name'] ?: 'Utilisateur';
+            $userAvatar = $userRow['avatar'];
         }
         if (in_array($userRole, ['admin', 'super_admin'])) {
             $isAdmin = true;
-        } else {
+        }
+
+        // Resolve or create shop so each user/vendor has THEIR OWN shop name (not Dubai Shop)
+        if ($shopId <= 0) {
+            $stmtShop = $db->prepare("SELECT id FROM shops WHERE vendor_id = ? LIMIT 1");
+            $stmtShop->execute([$userId]);
+            $userShopId = $stmtShop->fetchColumn();
+            if ($userShopId) {
+                $shopId = (int)$userShopId;
+            } else {
+                $stmtPersonal = $db->prepare("SELECT id FROM shops WHERE name = ? LIMIT 1");
+                $stmtPersonal->execute([$userName]);
+                $personalShopId = $stmtPersonal->fetchColumn();
+                if ($personalShopId) {
+                    $shopId = (int)$personalShopId;
+                } else {
+                    $stmtCreateShop = $db->prepare("INSERT INTO shops (vendor_id, name, description, logo, is_verified) VALUES (?, ?, ?, ?, 1)");
+                    $stmtCreateShop->execute([$userId, $userName, "Boutique de $userName", $userAvatar]);
+                    $shopId = (int)$db->lastInsertId();
+                }
+            }
+        } else if (!$isAdmin) {
             $stmt = $db->prepare("SELECT id FROM shops WHERE id = ? AND vendor_id = ?");
             $stmt->execute([$shopId, $userId]);
-            if (!$stmt->fetch()) json(403, ['error' => 'Vous n\'êtes pas le propriétaire de cette boutique']);
+            if (!$stmt->fetch()) {
+                // If shop doesn't belong to this vendor, check if vendor has another shop or personal shop
+                $stmtShop = $db->prepare("SELECT id FROM shops WHERE vendor_id = ? LIMIT 1");
+                $stmtShop->execute([$userId]);
+                $userShopId = $stmtShop->fetchColumn();
+                if ($userShopId) {
+                    $shopId = (int)$userShopId;
+                } else {
+                    $stmtCreateShop = $db->prepare("INSERT INTO shops (vendor_id, name, description, logo, is_verified) VALUES (?, ?, ?, ?, 1)");
+                    $stmtCreateShop->execute([$userId, $userName, "Boutique de $userName", $userAvatar]);
+                    $shopId = (int)$db->lastInsertId();
+                }
+            }
         }
 
         // Validate media type
-        if (!in_array($mediaType, ['image', 'video', 'text'])) {
+        if (!in_array($mediaType, ['image', 'video', 'text', 'voice', 'audio'])) {
             $mediaType = 'image';
         }
 

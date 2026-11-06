@@ -254,6 +254,12 @@ function uploadToCloudinary(string $fileData, string $mimeType = 'audio/mp4', st
     $extMap = [
         'audio/mp4' => 'mp4',
         'audio/mpeg' => 'mp3',
+        'audio/wav' => 'wav',
+        'audio/m4a' => 'm4a',
+        'audio/aac' => 'aac',
+        'audio/ogg' => 'ogg',
+        'audio/webm' => 'webm',
+        'audio/3gpp' => '3gp',
         'video/mp4' => 'mp4',
         'image/jpeg' => 'jpg',
         'image/jpg' => 'jpg',
@@ -262,7 +268,7 @@ function uploadToCloudinary(string $fileData, string $mimeType = 'audio/mp4', st
         'image/heic' => 'heic',
         'image/heif' => 'heif'
     ];
-    $extension = $extMap[$mimeType] ?? (str_starts_with($mimeType, 'image/') ? 'jpg' : 'bin');
+    $extension = $extMap[$mimeType] ?? (str_starts_with($mimeType, 'audio/') ? 'mp3' : (str_starts_with($mimeType, 'image/') ? 'jpg' : 'bin'));
     $filename = $prefix . time() . '_' . bin2hex(random_bytes(4)) . '.' . $extension;
     $filePath = $targetDir . $filename;
     if (@file_put_contents($filePath, $fileData) !== false) {
