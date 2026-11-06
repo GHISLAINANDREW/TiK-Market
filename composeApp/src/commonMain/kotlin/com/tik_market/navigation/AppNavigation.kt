@@ -106,7 +106,7 @@ fun MainContent(appState: AppState, onExit: () -> Unit, scope: kotlinx.coroutine
         NavScreen.ProductDetail, NavScreen.Chat, NavScreen.Auth, NavScreen.WelcomeRole, NavScreen.Payment,
         NavScreen.ImageSearch, NavScreen.Checkout, NavScreen.AddProduct,
         NavScreen.Compare, NavScreen.VendorDashboard, NavScreen.ShopPage,
-        NavScreen.StoryViewer, NavScreen.AdminDashboard, NavScreen.LiveShopping,
+        NavScreen.StoryViewer, NavScreen.Reels, NavScreen.AdminDashboard, NavScreen.LiveShopping,
         NavScreen.LiveStreaming, NavScreen.Call
     )
 

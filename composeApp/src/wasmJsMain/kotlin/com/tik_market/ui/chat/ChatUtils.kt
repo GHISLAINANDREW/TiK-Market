@@ -5,8 +5,12 @@ actual fun playChatSound() {
 }
 
 actual fun playAudio(url: String, onProgress: (Float) -> Unit, onCompletion: () -> Unit) {
-    stopAudio() // Stop previous playback before starting new one
-    playAudioJs(url, onProgress, onCompletion)
+    stopAudio()
+    if (url.isNotBlank()) {
+        playAudioJs(url)
+    } else {
+        onCompletion()
+    }
 }
 
 actual fun stopAudio() {
@@ -39,73 +43,15 @@ actual fun pickFile(onResult: (String?) -> Unit) {
 @JsFun("() => { new Audio('https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3').play().catch(() => {}); }")
 private external fun playChatSoundJs()
 
-@JsFun("""(url, onProgress, onCompletion) => {
+@JsFun("""(url) => {
     try {
-        if (!url || url === '') {
-            onCompletion();
-            return;
-        }
-
-        if (url.indexOf('data:') === 0 || url.indexOf('blob:') === 0) {
-            const audio = new Audio(url);
-            window.__currentAudio = audio;
-            let ended = false;
-            audio.ontimeupdate = () => { if (!ended && audio.duration > 0) onProgress(audio.currentTime / audio.duration); };
-            audio.onended = () => { if (!ended) { ended = true; onProgress(1.0); onCompletion(); if (window.__currentAudio === audio) window.__currentAudio = null; } };
-            audio.onerror = () => { if (!ended) { ended = true; onCompletion(); if (window.__currentAudio === audio) window.__currentAudio = null; } };
-            audio.play().catch(e => { if (!ended) { ended = true; onCompletion(); if (window.__currentAudio === audio) window.__currentAudio = null; } });
-            return;
-        }
-            .then(response => {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                return response.blob();
-            })
-            .then(blob => {
-                const blobUrl = URL.createObjectURL(blob);
-                const audio = new Audio(blobUrl);
-                window.__currentAudio = audio;
-                let ended = false;
-                
-                audio.ontimeupdate = () => {
-                    if (ended) return;
-                    if (audio.duration > 0) {
-                        onProgress(audio.currentTime / audio.duration);
-                    }
-                };
-                
-                audio.onended = () => {
-                    if (ended) return;
-                    ended = true;
-                    onProgress(1.0);
-                    onCompletion();
-                    URL.revokeObjectURL(blobUrl);
-                    if (window.__currentAudio === audio) window.__currentAudio = null;
-                };
-                
-                audio.onerror = () => {
-                    if (ended) return;
-                    ended = true;
-                    onCompletion();
-                    if (window.__currentAudio === audio) window.__currentAudio = null;
-                };
-                
-                audio.play().catch(e => {
-                    if (ended) return;
-                    ended = true;
-                    onCompletion();
-                    if (window.__currentAudio === audio) window.__currentAudio = null;
-                });
-            })
-            .catch(e => {
-                console.error('Audio fetch error:', e);
-                onCompletion();
-            });
-    } catch (e) {
-        console.error('Audio creation error:', e);
-        onCompletion();
-    }
+        if (!url) return;
+        const audio = new Audio(url);
+        window.__currentAudio = audio;
+        audio.play().catch(e => console.error("playAudio error:", e));
+    } catch(e) {}
 }""")
-private external fun playAudioJs(url: String, onProgress: (Float) -> Unit, onCompletion: () -> Unit)
+private external fun playAudioJs(url: String)
 
 @JsFun("""() => {
     if (window.__currentAudio) {
