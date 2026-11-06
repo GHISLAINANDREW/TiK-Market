@@ -673,39 +673,151 @@ private fun colorToHex(color: Color): String {
     return "#" + ((1 shl 24) + (red shl 16) + (green shl 8) + blue).toString(16).substring(1).uppercase()
 }
 
+private data class StoryMusicTrack(
+    val title: String,
+    val artist: String,
+    val category: String,
+    val audioUrl: String
+)
+
 @Composable
 private fun TrendingSoundPicker(
     selectedSound: String?,
     onSoundSelected: (String?) -> Unit
 ) {
-    val sounds = listOf(
-        "Aucun son" to null,
-        "🎵 Afrobeats Hit" to "https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3",
-        "🔥 Amapiano Vibe" to "https://assets.mixkit.co/music/preview/mixkit-driving-ambition-32.mp3",
-        "🥁 Makossa Beat" to "https://assets.mixkit.co/music/preview/mixkit-hip-hop-02-738.mp3",
-        "✨ TikTok Chill" to "https://assets.mixkit.co/music/preview/mixkit-feeling-happy-5.mp3",
-        "🎷 Urban Groove" to "https://assets.mixkit.co/music/preview/mixkit-funky-one-384.mp3"
-    )
+    val categories = listOf("Afrobeats", "Makossa", "Amapiano", "Gospel", "TikTok", "Chill")
+    var selectedCategory by remember { mutableStateOf("Afrobeats") }
+    var previewingUrl by remember { mutableStateOf<String?>(null) }
+
+    val allTracks = remember {
+        listOf(
+            StoryMusicTrack("Afro Party Hit", "Naija Vibe", "Afrobeats", "https://assets.mixkit.co/music/preview/mixkit-tech-house-vibes-130.mp3"),
+            StoryMusicTrack("Coupé Décalé Heat", "Abidjan Sound", "Afrobeats", "https://assets.mixkit.co/music/preview/mixkit-funky-one-384.mp3"),
+            StoryMusicTrack("Makossa Classic", "Douala Grooves", "Makossa", "https://assets.mixkit.co/music/preview/mixkit-hip-hop-02-738.mp3"),
+            StoryMusicTrack("Bikutsi Rhythm", "Yaoundé Beats", "Makossa", "https://assets.mixkit.co/music/preview/mixkit-game-level-music-689.mp3"),
+            StoryMusicTrack("Amapiano Log Drum", "Joburg House", "Amapiano", "https://assets.mixkit.co/music/preview/mixkit-driving-ambition-32.mp3"),
+            StoryMusicTrack("Deep SA Amapiano", "Pretoria Vibes", "Amapiano", "https://assets.mixkit.co/music/preview/mixkit-deep-urban-623.mp3"),
+            StoryMusicTrack("Gospel Praise Afro", "Urban Worship", "Gospel", "https://assets.mixkit.co/music/preview/mixkit-raising-me-higher-34.mp3"),
+            StoryMusicTrack("Victory Praise", "Joyful Sound", "Gospel", "https://assets.mixkit.co/music/preview/mixkit-feeling-happy-5.mp3"),
+            StoryMusicTrack("Snapchat Viral Hit", "TikTok Trend", "TikTok", "https://assets.mixkit.co/music/preview/mixkit-haughty-about-it-857.mp3"),
+            StoryMusicTrack("Catwalk Afro Pop", "Viral Challenge", "TikTok", "https://assets.mixkit.co/music/preview/mixkit-cat-walk-371.mp3"),
+            StoryMusicTrack("Lofi Sunset Chill", "Relax Beats", "Chill", "https://assets.mixkit.co/music/preview/mixkit-smooth-jazz-374.mp3"),
+            StoryMusicTrack("Night Jazz Lofi", "Midnight Vibe", "Chill", "https://assets.mixkit.co/music/preview/mixkit-lo-fi-night-120.mp3")
+        )
+    }
+
+    // Audio player for previewing track
+    if (!previewingUrl.isNullOrBlank()) {
+        VideoPlayer(
+            url = previewingUrl!!,
+            modifier = Modifier.size(1.dp),
+            isPlaying = true
+        )
+    }
 
     Column(Modifier.padding(vertical = 6.dp)) {
-        Text("🎵 Son / Musique Tendance (Snapchat)", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("🎵 Musique par Catégorie", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+            if (selectedSound != null) {
+                TextButton(
+                    onClick = { onSoundSelected(null); previewingUrl = null },
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Text("Retirer la musique", fontSize = 11.sp, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+
         Spacer(Modifier.height(4.dp))
+
+        // Category Tabs
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            sounds.forEach { (label, url) ->
-                val isSelected = selectedSound == url
+            categories.forEach { cat ->
+                val isSelected = selectedCategory == cat
                 FilterChip(
                     selected = isSelected,
-                    onClick = { onSoundSelected(url) },
-                    label = { Text(label, fontSize = 11.sp) },
+                    onClick = { selectedCategory = cat },
+                    label = { Text(cat, fontSize = 11.sp, fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal) },
                     shape = RoundedCornerShape(14.dp),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = MaterialTheme.colorScheme.primary,
                         selectedLabelColor = Color.White
                     )
                 )
+            }
+        }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Track List for selected category
+        val categoryTracks = remember(selectedCategory) { allTracks.filter { it.category == selectedCategory } }
+        Column(
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.heightIn(max = 150.dp).verticalScroll(rememberScrollState())
+        ) {
+            categoryTracks.forEach { track ->
+                val isSelected = selectedSound == track.audioUrl
+                val isPreviewing = previewingUrl == track.audioUrl
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                    border = if (isSelected) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(track.title, fontWeight = FontWeight.Bold, fontSize = 12.sp, maxLines = 1)
+                            Text(track.artist, fontSize = 10.sp, color = TextSecondary, maxLines = 1)
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // Listen / Preview button
+                            IconButton(
+                                onClick = {
+                                    previewingUrl = if (isPreviewing) null else track.audioUrl
+                                },
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    if (isPreviewing) Icons.Default.PauseCircle else Icons.Default.PlayCircle,
+                                    "Écouter",
+                                    tint = if (isPreviewing) MaterialTheme.colorScheme.primary else TextSecondary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+
+                            Spacer(Modifier.width(4.dp))
+
+                            // Select button
+                            Button(
+                                onClick = {
+                                    onSoundSelected(if (isSelected) null else track.audioUrl)
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                                modifier = Modifier.height(28.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (isSelected) MaterialTheme.colorScheme.primary else Color.Gray.copy(alpha = 0.2f),
+                                    contentColor = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurface
+                                )
+                            ) {
+                                Text(if (isSelected) "✓ Choisi" else "Choisir", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
             }
         }
     }

@@ -104,51 +104,43 @@ fun MainFlow(
                             snackbarHostState.showSnackbar("Préparation de la story...", duration = SnackbarDuration.Indefinite)
                         }
                         
-                        var shop = ApiClient.fetchShopByVendor()
-                        // Admin without a shop: use the first available shop
-                        if (shop == null && ApiClient.isAdmin()) {
-                            val allShops = ApiClient.fetchShops()
-                            shop = allShops.firstOrNull()
-                        }
-                        if (shop != null) {
-                            val isVideo = name.endsWith(".mp4", ignoreCase = true) || name.endsWith(".webm", ignoreCase = true) || name.endsWith(".mov", ignoreCase = true) || dataUrl.startsWith("data:video", ignoreCase = true) || name.contains("video", ignoreCase = true)
-                            val isVoice = name == "voice" || dataUrl.startsWith("data:audio", ignoreCase = true) || name.endsWith(".mp3", ignoreCase = true) || name.endsWith(".wav", ignoreCase = true) || name.endsWith(".m4a", ignoreCase = true)
-                            val isText = name == "text" || dataUrl.startsWith("#")
+                        val userShop = ApiClient.fetchShopByVendor()
+                        val targetShopId = userShop?.id ?: 0
 
-                            val uploadedUrl = if (dataUrl.startsWith("data:")) {
-                                if (isVideo) {
-                                    val result = ApiClient.uploadVideo(dataUrl, if (name.endsWith(".mp4")) name else "$name.mp4")
-                                    result?.videoUrl ?: ApiClient.uploadImage(dataUrl, "$name.mp4")
-                                } else if (isVoice) {
-                                    ApiClient.uploadImage(dataUrl, "$name.mp3")
-                                } else {
-                                    ApiClient.uploadImage(dataUrl, name)
-                                }
+                        val isVideo = name.endsWith(".mp4", ignoreCase = true) || name.endsWith(".webm", ignoreCase = true) || name.endsWith(".mov", ignoreCase = true) || dataUrl.startsWith("data:video", ignoreCase = true) || name.contains("video", ignoreCase = true)
+                        val isVoice = name == "voice" || dataUrl.startsWith("data:audio", ignoreCase = true) || name.endsWith(".mp3", ignoreCase = true) || name.endsWith(".wav", ignoreCase = true) || name.endsWith(".m4a", ignoreCase = true)
+                        val isText = name == "text" || dataUrl.startsWith("#")
+
+                        val uploadedUrl = if (dataUrl.startsWith("data:")) {
+                            if (isVideo) {
+                                val result = ApiClient.uploadVideo(dataUrl, if (name.endsWith(".mp4")) name else "$name.mp4")
+                                result?.videoUrl ?: ApiClient.uploadImage(dataUrl, "$name.mp4")
+                            } else if (isVoice) {
+                                ApiClient.uploadImage(dataUrl, "$name.mp3")
                             } else {
-                                dataUrl // color code or already uploaded URL
+                                ApiClient.uploadImage(dataUrl, name)
                             }
-
-                            // Dedicated stories API mediaType
-                            val mediaType = when {
-                                isVideo -> "video"
-                                isVoice -> "voice"
-                                isText -> "text"
-                                else -> "image"
-                            }
-                            
-                            ApiClient.createStory(
-                                shopId = shop.id,
-                                mediaUrl = uploadedUrl,
-                                mediaType = mediaType,
-                                caption = caption
-                            )
-                            snackbarJob.cancel()
-                            appState.refreshSignal++
-                            snackbarHostState.showSnackbar("✅ Story publiée avec succès !")
                         } else {
-                            snackbarJob.cancel()
-                            snackbarHostState.showSnackbar("❌ Aucune boutique disponible. Créez une boutique d'abord.")
+                            dataUrl // color code or already uploaded URL
                         }
+
+                        // Dedicated stories API mediaType
+                        val mediaType = when {
+                            isVideo -> "video"
+                            isVoice -> "voice"
+                            isText -> "text"
+                            else -> "image"
+                        }
+                        
+                        ApiClient.createStory(
+                            shopId = targetShopId,
+                            mediaUrl = uploadedUrl,
+                            mediaType = mediaType,
+                            caption = caption
+                        )
+                        snackbarJob.cancel()
+                        appState.refreshSignal++
+                        snackbarHostState.showSnackbar("✅ Story publiée avec succès !")
                     } catch (e: Exception) {
                         snackbarHostState.showSnackbar("❌ Erreur : ${e.message}")
                     }

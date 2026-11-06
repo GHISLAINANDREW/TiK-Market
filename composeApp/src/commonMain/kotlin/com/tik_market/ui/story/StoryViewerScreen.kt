@@ -165,14 +165,15 @@ fun StoryViewerScreen(
     }
 
     val isWeb = remember { com.tik_market.utils.isWebPlatform() }
+    val resolvedMediaUrl = com.tik_market.utils.UrlUtils.resolveSafeUrl(currentStory.imageUrl)
     val (bgColor, textColor, textAudioUrl) = parseStoryColors(currentStory.imageUrl)
-    val captionAudioUrl = currentStory.caption?.substringAfter("||AUDIO:", "")?.takeIf { it.startsWith("http") }
+    val captionAudioUrl = currentStory.caption?.substringAfter("||AUDIO:", "")?.takeIf { it.startsWith("http") || it.contains("/") }
     val displayCaption = currentStory.caption?.substringBefore("||AUDIO:") ?: ""
 
     val bgAudioUrl = when {
-        currentStory.mediaType == "voice" || currentStory.mediaType == "audio" -> currentStory.imageUrl.takeIf { it.startsWith("http") }
-        currentStory.mediaType == "text" -> textAudioUrl
-        else -> captionAudioUrl
+        currentStory.mediaType == "voice" || currentStory.mediaType == "audio" -> resolvedMediaUrl.takeIf { it.isNotBlank() }
+        currentStory.mediaType == "text" -> textAudioUrl?.let { com.tik_market.utils.UrlUtils.resolveSafeUrl(it) }
+        else -> captionAudioUrl?.let { com.tik_market.utils.UrlUtils.resolveSafeUrl(it) }
     }
 
     Box(
@@ -208,37 +209,60 @@ fun StoryViewerScreen(
                     )
                 }
             } else if (currentStory.mediaType == "voice" || currentStory.mediaType == "audio") {
-                // Snapchat / WhatsApp style Voice Note Status Card
+                // Snapchat / WhatsApp style Voice Note Status Card with Play/Pause Control
                 Box(
                     Modifier.fillMaxSize().background(bgColor),
                     contentAlignment = Alignment.Center
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(24.dp)
+                    ) {
                         Surface(
                             shape = CircleShape,
-                            color = Color.White.copy(alpha = 0.2f),
-                            modifier = Modifier.size(110.dp)
+                            color = Color.White.copy(alpha = 0.25f),
+                            shadowElevation = 8.dp,
+                            modifier = Modifier
+                                .size(110.dp)
+                                .clickable { isPaused = !isPaused }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
-                                Icon(Icons.Default.Mic, null, tint = Color.White, modifier = Modifier.size(56.dp))
+                                Icon(
+                                    if (isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
+                                    null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(56.dp)
+                                )
                             }
                         }
                         Spacer(Modifier.height(20.dp))
                         Text(
                             "🎙️ Story Vocale",
                             fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
+                            fontWeight = FontWeight.ExtraBold,
                             color = Color.White
                         )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            if (isPaused) "En pause (cliquez pour réécouter)" else "Lecture audio en cours 🎵",
+                            fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.8f)
+                        )
                         if (displayCaption.isNotBlank()) {
-                            Spacer(Modifier.height(12.dp))
-                            Text(
-                                displayCaption,
-                                fontSize = 16.sp,
-                                color = Color.White.copy(alpha = 0.9f),
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 24.dp)
-                            )
+                            Spacer(Modifier.height(16.dp))
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = Color.Black.copy(alpha = 0.3f),
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            ) {
+                                Text(
+                                    displayCaption,
+                                    fontSize = 15.sp,
+                                    color = Color.White,
+                                    textAlign = TextAlign.Center,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                                )
+                            }
                         }
                     }
                 }
