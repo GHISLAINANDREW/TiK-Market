@@ -41,7 +41,7 @@ actual fun VideoPlayer(
             height = "100vh"
             objectFit = "cover"
             backgroundColor = "black"
-            zIndex = "1"
+            zIndex = "5"
             setProperty("pointer-events", "none")
         }
         video.muted = false
@@ -54,12 +54,7 @@ actual fun VideoPlayer(
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
 
-        val container = document.getElementById("composeApp") ?: document.body
-        if (container != null && container.firstChild != null) {
-            container.insertBefore(video, container.firstChild)
-        } else {
-            document.body?.appendChild(video)
-        }
+        document.body?.appendChild(video)
 
         try {
             video.play().catch {
