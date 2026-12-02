@@ -1,13 +1,23 @@
 package com.tik_market.utils
 
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.widget.Toast
+import androidx.core.content.FileProvider
 import com.tik_market.AndroidChatContext
+import java.io.File
 
 private val startupParams = mutableMapOf<String, String?>()
 
@@ -105,7 +115,95 @@ actual fun observeConnectivity(onChange: (Boolean) -> Unit): () -> Unit {
 }
 
 actual fun downloadFile(url: String, filename: String) {
-    // No-op on Android
+    val context = AndroidChatContext.currentActivity ?: return
+    try {
+        val targetUrl = if (url.startsWith("http")) url else "https://tik-market.onrender.com/" + url.trimStart('/')
+        val isApk = filename.endsWith(".apk", ignoreCase = true) || targetUrl.endsWith(".apk", ignoreCase = true)
+
+        if (isApk) {
+            Toast.makeText(context, "⏳ Téléchargement de la mise à jour en cours...", Toast.LENGTH_LONG).show()
+
+            val downloadManager = context.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            val request = DownloadManager.Request(Uri.parse(targetUrl))
+                .setTitle("TiK-Market Mise à jour")
+                .setDescription("Téléchargement de $filename...")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+                .setAllowedOverMetered(true)
+                .setAllowedOverRoaming(true)
+
+            val downloadId = downloadManager.enqueue(request)
+
+            val onComplete = object : BroadcastReceiver() {
+                override fun onReceive(c: Context?, intent: Intent?) {
+                    val id = intent?.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+                    if (id == downloadId) {
+                        try {
+                            context.unregisterReceiver(this)
+                        } catch (_: Exception) {}
+
+                        Toast.makeText(context, "✅ Téléchargement terminé ! Installation...", Toast.LENGTH_LONG).show()
+                        installApk(context, filename)
+                    }
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.registerReceiver(
+                    onComplete,
+                    IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE),
+                    Context.RECEIVER_EXPORTED
+                )
+            } else {
+                context.registerReceiver(
+                    onComplete,
+                    IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE)
+                )
+            }
+        } else {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        }
+    } catch (e: Exception) {
+        e.printStackTrace()
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (_: Exception) {}
+    }
+}
+
+private fun installApk(context: Context, filename: String) {
+    try {
+        val file = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), filename)
+        if (!file.exists()) {
+            Toast.makeText(context, "❌ Fichier APK introuvable dans Téléchargements.", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val apkUri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        } else {
+            Uri.fromFile(file)
+        }
+
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(apkUri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        context.startActivity(installIntent)
+    } catch (e: Exception) {
+        e.printStackTrace()
+        Toast.makeText(context, "❌ Impossible de lancer l'installation : ${e.message}", Toast.LENGTH_SHORT).show()
+    }
 }
 
 actual fun installPwa() {
