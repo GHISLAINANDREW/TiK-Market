@@ -218,6 +218,47 @@ fun HomeScreen(
                         )
                     }
 
+                    if (com.tik_market.utils.isWebPlatform()) {
+                        item {
+                            Surface(
+                                color = Color(0xFF1B5E20),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                        Icon(Icons.Default.Android, null, tint = Color.White, modifier = Modifier.size(22.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Column {
+                                            Text("Application Android TiK-Market", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                            Text("Téléchargez l'APK officiel pour votre téléphone", color = Color.White.copy(alpha = 0.8f), fontSize = 10.sp)
+                                        }
+                                    }
+                                    Spacer(Modifier.width(8.dp))
+                                    Button(
+                                        onClick = {
+                                            com.tik_market.utils.downloadFile(
+                                                "https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk",
+                                                "TiK-Market_latest.apk"
+                                            )
+                                        },
+                                        colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color(0xFF1B5E20)),
+                                        shape = RoundedCornerShape(20.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp)
+                                    ) {
+                                        Icon(Icons.Default.Download, null, modifier = Modifier.size(12.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Télécharger APK", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     item {
                         HomeStories(
                             stories = state.stories,

@@ -78,12 +78,15 @@ fun App(onExit: () -> Unit = {}, initialScreen: NavScreen = NavScreen.Splash) {
     var updateInfo by remember { mutableStateOf<ApiVersionCheckResponse?>(null) }
 
     LaunchedEffect(Unit) {
-        try {
-            val latest = ApiClient.fetchLatestAppVersion()
-            if (latest != null && latest.versionCode > 17) {
-                updateInfo = latest
-            }
-        } catch (_: Exception) {}
+        if (!com.tik_market.utils.isWebPlatform()) {
+            try {
+                val latest = ApiClient.fetchLatestAppVersion()
+                val currentVersion = com.tik_market.utils.getAppVersionCode()
+                if (latest != null && latest.versionCode > currentVersion && latest.apkUrl.isNotBlank()) {
+                    updateInfo = latest
+                }
+            } catch (_: Exception) {}
+        }
     }
 
     // Handle cold-start startup parameters (notifications, deep links)

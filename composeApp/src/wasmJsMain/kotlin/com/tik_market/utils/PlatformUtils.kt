@@ -110,3 +110,6 @@ private external fun jsInstallPwa()
 actual fun installPwa() {
     jsInstallPwa()
 }
+
+actual fun getAppVersionCode(): Int = 999999
+actual fun isWebPlatform(): Boolean = true

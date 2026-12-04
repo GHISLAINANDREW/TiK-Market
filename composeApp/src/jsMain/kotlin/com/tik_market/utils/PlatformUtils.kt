@@ -75,3 +75,6 @@ actual fun downloadFile(url: String, filename: String) {
 actual fun installPwa() {
     window.asDynamic().installPWA()
 }
+
+actual fun getAppVersionCode(): Int = 999999
+actual fun isWebPlatform(): Boolean = true

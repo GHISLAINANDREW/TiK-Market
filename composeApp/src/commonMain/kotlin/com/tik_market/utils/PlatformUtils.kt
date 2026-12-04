@@ -41,3 +41,13 @@ expect fun downloadFile(url: String, filename: String)
  * Triggers the PWA install prompt (no-op on Android).
  */
 expect fun installPwa()
+
+/**
+ * Returns the currently installed app version code.
+ */
+expect fun getAppVersionCode(): Int
+
+/**
+ * Returns true if running on Web platform (JS / WasmJS).
+ */
+expect fun isWebPlatform(): Boolean

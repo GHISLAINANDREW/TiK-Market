@@ -209,3 +209,18 @@ private fun installApk(context: Context, filename: String) {
 actual fun installPwa() {
     // No-op on Android
 }
+
+actual fun getAppVersionCode(): Int {
+    val activity = AndroidChatContext.currentActivity ?: return 21
+    return try {
+        val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            pInfo.longVersionCode.toInt()
+        } else {
+            @Suppress("DEPRECATION")
+            pInfo.versionCode
+        }
+    } catch (_: Exception) { 21 }
+}
+
+actual fun isWebPlatform(): Boolean = false
