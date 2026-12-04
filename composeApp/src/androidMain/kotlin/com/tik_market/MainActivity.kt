@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        checkSecurity()
 
         AndroidChatContext.currentActivity = this
         
@@ -90,6 +91,12 @@ class MainActivity : ComponentActivity() {
                 val text = results[0]
                 com.tik_market.ui.chat.handleSpeechResult(text)
             }
+        }
+    }
+
+    private fun checkSecurity() {
+        if (android.os.Debug.isDebuggerConnected() || android.os.Debug.waitingForDebugger()) {
+            finish()
         }
     }
 }
