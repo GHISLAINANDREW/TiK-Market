@@ -44,6 +44,7 @@ actual fun VideoPlayer(
         style.setProperty("object-fit", "contain")
         style.setProperty("background-color", "black")
         style.setProperty("z-index", "9999")
+        style.setProperty("pointer-events", "none")
         
         video.muted = false
         video.autoplay = true

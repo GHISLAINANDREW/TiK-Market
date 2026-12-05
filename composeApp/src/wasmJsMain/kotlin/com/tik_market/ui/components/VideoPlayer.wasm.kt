@@ -44,6 +44,7 @@ actual fun VideoPlayer(
             objectFit = "contain"
             backgroundColor = "black"
             zIndex = "9999"
+            setProperty("pointer-events", "none")
         }
         video.muted = false
         video.autoplay = true

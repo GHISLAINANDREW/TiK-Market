@@ -2,7 +2,6 @@ package com.tik_market.ui.home.components
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -11,13 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -72,11 +69,11 @@ fun HomeStories(
             Modifier.fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (userRole == "vendor" || userRole == "admin" || userRole == "super_admin") {
-                AddWhatsAppStoryButton(onClick = onAddStoryClick, primary = primary)
+                AddRectangularStoryButton(onClick = onAddStoryClick, primary = primary)
             }
             
             if (isLoading && stories.isEmpty()) {
@@ -91,9 +88,9 @@ fun HomeStories(
                     val isAllViewed = groupItems.all { it.storyId in viewedStoryIds }
                     val avatarUrl = groupItems.firstOrNull()?.imageUrl ?: ""
 
-                    WhatsAppStyleStatusAvatar(
+                    RectangularVendorStoryCard(
                         authorName = authorName,
-                        avatarUrl = avatarUrl,
+                        imageUrl = avatarUrl,
                         statusCount = groupItems.size,
                         isAllViewed = isAllViewed,
                         primary = primary,
@@ -108,116 +105,127 @@ fun HomeStories(
 }
 
 @Composable
-private fun AddWhatsAppStoryButton(onClick: () -> Unit, primary: Color) {
+private fun AddRectangularStoryButton(onClick: () -> Unit, primary: Color) {
     val s = LocalAppStrings.current
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onClick() }) {
         Box(
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier
+                .width(72.dp)
+                .height(100.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFFE8F5E9))
+                .border(1.5.dp, Color(0xFF22C55E), RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(58.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFE8F5E9)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Add, null, tint = Color(0xFF1B5E20), modifier = Modifier.size(28.dp))
-            }
-            Box(
-                modifier = Modifier
-                    .size(20.dp)
-                    .align(Alignment.BottomEnd)
-                    .clip(CircleShape)
-                    .background(Color(0xFF22C55E)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Add, null, tint = Color.White, modifier = Modifier.size(14.dp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color(0xFF22C55E),
+                    modifier = Modifier.padding(bottom = 4.dp)
+                ) {
+                    Icon(Icons.Default.Add, null, tint = Color.White, modifier = Modifier.padding(4.dp).size(20.dp))
+                }
+                Text(s.add, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1B5E20))
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(s.add, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF1B5E20))
     }
 }
 
 @Composable
-private fun WhatsAppStyleStatusAvatar(
+private fun RectangularVendorStoryCard(
     authorName: String,
-    avatarUrl: String,
+    imageUrl: String,
     statusCount: Int,
     isAllViewed: Boolean,
     primary: Color,
     onClick: () -> Unit
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onClick() }) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.clickable { onClick() }
+    ) {
         Box(
-            modifier = Modifier.size(64.dp),
-            contentAlignment = Alignment.Center
+            modifier = Modifier
+                .width(72.dp)
+                .height(100.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .border(
+                    width = if (isAllViewed) 1.5.dp else 2.5.dp,
+                    brush = if (isAllViewed) Brush.linearGradient(listOf(Color.LightGray, Color.LightGray))
+                            else Brush.linearGradient(listOf(Color(0xFF22C55E), Color(0xFFF97316))),
+                    shape = RoundedCornerShape(12.dp)
+                )
+                .padding(2.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(if (imageUrl.isEmpty()) primary else Color(0xFFF0F0F0))
         ) {
-            // Draw WhatsApp segmented status ring
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val strokeWidth = 3.dp.toPx()
-                val count = statusCount.coerceAtLeast(1)
-                val gapDegree = if (count > 1) 8f else 0f
-                val sweepDegree = (360f - (count * gapDegree)) / count
-                val ringColor = if (isAllViewed) Color.LightGray else Color(0xFF22C55E)
+            var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+            LaunchedEffect(imageUrl) {
+                if (imageUrl.isNotBlank()) bitmap = loadImageFromUrl(imageUrl)
+            }
 
-                for (i in 0 until count) {
-                    val startAngle = -90f + i * (sweepDegree + gapDegree)
-                    drawArc(
-                        color = ringColor,
-                        startAngle = startAngle,
-                        sweepAngle = sweepDegree,
-                        useCenter = false,
-                        style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+            if (bitmap != null) {
+                Image(
+                    bitmap = bitmap!!,
+                    contentDescription = authorName,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                Box(
+                    Modifier.fillMaxSize().background(primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        authorName.take(1).uppercase(),
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        fontSize = 24.sp
                     )
                 }
             }
 
-            // Inner Avatar
+            // Dark gradient overlay at bottom for author name
             Box(
                 modifier = Modifier
-                    .size(54.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFFF0F0F0)),
-                contentAlignment = Alignment.Center
-            ) {
-                var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-                LaunchedEffect(avatarUrl) {
-                    if (avatarUrl.isNotBlank()) bitmap = loadImageFromUrl(avatarUrl)
-                }
-
-                if (bitmap != null) {
-                    Image(
-                        bitmap = bitmap!!,
-                        contentDescription = authorName,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Box(
-                        Modifier.fillMaxSize().background(primary),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            authorName.take(1).uppercase(),
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            fontSize = 20.sp
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)),
+                            startY = 120f
                         )
-                    }
+                    )
+            )
+
+            // Status count badge if multiple
+            if (statusCount > 1) {
+                Surface(
+                    shape = RoundedCornerShape(4.dp),
+                    color = Color.Black.copy(alpha = 0.6f),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(4.dp)
+                ) {
+                    Text(
+                        "$statusCount",
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
                 }
             }
+
+            // Author name inside bottom of card
+            Text(
+                authorName,
+                color = Color.White,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(4.dp)
+            )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            authorName,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.width(64.dp),
-            textAlign = TextAlign.Center
-        )
     }
 }
