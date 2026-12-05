@@ -33,21 +33,16 @@ actual fun VideoPlayer(
     onEnded: () -> Unit
 ) {
     val safeUrl = remember(url) { UrlUtils.resolveSafeUrl(url) }
-    val adaptedUrl = remember(safeUrl, quality) { adaptCloudinaryQuality(safeUrl, quality) }
     
-    // Determine initial URI: local if available, otherwise remote.
-    // We stay on this URI for the lifetime of this Composable instance
-    // to avoid reloads mid-play.
-    val playUri = remember(adaptedUrl) { 
-        PersistentMediaCache.getCachedPath(adaptedUrl) ?: adaptedUrl 
+    // Keyed ONLY on safeUrl to stay on the video stream without reloading mid-play
+    val playUri = remember(safeUrl) { 
+        PersistentMediaCache.getCachedPath(safeUrl) ?: safeUrl 
     }
     
-    // Background caching for NEXT time. Runs on a global scope so the
-    // download is NOT cancelled when this screen is disposed (otherwise
-    // videos would re-download on every open).
+    // Background caching for NEXT time
     SideEffect {
-        if (PersistentMediaCache.getCachedPath(adaptedUrl) == null) {
-            PersistentMediaCache.cacheMediaAsync(adaptedUrl)
+        if (PersistentMediaCache.getCachedPath(safeUrl) == null) {
+            PersistentMediaCache.cacheMediaAsync(safeUrl)
         }
     }
 

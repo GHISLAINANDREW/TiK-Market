@@ -25,6 +25,7 @@ class MainActivity : ComponentActivity() {
         
         TokenStorage.init(this)
         NotificationUtils.init(this)
+        com.tik_market.ui.onboarding.OnboardingManager.init(this)
         
         // Request notification permission for Android 13+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

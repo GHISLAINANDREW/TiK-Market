@@ -30,12 +30,11 @@ actual fun VideoPlayer(
     onEnded: () -> Unit
 ) {
     val videoId = remember { "story-video-${++videoIdCounter}" }
-    val adaptedUrl = remember(url, quality) { adaptCloudinaryQuality(url, quality) }
 
-    DisposableEffect(adaptedUrl) {
+    DisposableEffect(url) {
         val video = document.createElement("video") as HTMLVideoElement
         video.id = videoId
-        video.src = adaptedUrl
+        video.src = url
         video.style.apply {
             position = "fixed"
             top = "0"
