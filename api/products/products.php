@@ -276,7 +276,9 @@ try {
         $product['rating'] = 0.0;
         $product['total_reviews'] = 0;
         $product['total_sales'] = 0;
-        $product['is_story'] = (bool)$product['is_story'];
+        $product['is_active'] = (bool)($product['is_active'] ?? true);
+        $product['is_verified'] = (bool)($product['is_verified'] ?? false);
+        $product['is_story'] = (bool)($product['is_story'] ?? false);
 
         json(201, $product);
     }

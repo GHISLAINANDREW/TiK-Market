@@ -28,7 +28,7 @@ fun HomeStories(
     userRole: String,
     viewedStoryIds: Set<Int>,
     isLoading: Boolean = false,
-    onStoryClick: (Int) -> Unit,
+    onStoryClick: (List<StoryItem>, Int) -> Unit,
     onAddStoryClick: () -> Unit
 ) {
     val s = LocalAppStrings.current
@@ -82,20 +82,23 @@ fun HomeStories(
                 }
             } else {
                 authorGroups.forEach { (authorName, groupItems) ->
-                    val firstUnviewedIndex = stories.indexOfFirst { it.storyId in groupItems.map { g -> g.storyId } && it.storyId !in viewedStoryIds }
-                    val targetIndex = if (firstUnviewedIndex >= 0) firstUnviewedIndex else stories.indexOf(groupItems.first())
+                    val unviewedIdx = groupItems.indexOfFirst { it.storyId !in viewedStoryIds }
+                    val targetIndexInGroup = if (unviewedIdx >= 0) unviewedIdx else 0
 
                     val isAllViewed = groupItems.all { it.storyId in viewedStoryIds }
-                    val avatarUrl = groupItems.firstOrNull()?.imageUrl ?: ""
+                    // Preview image is the LATEST story posted by this vendor
+                    val latestStoryImage = groupItems.lastOrNull { it.imageUrl.isNotBlank() }?.imageUrl 
+                        ?: groupItems.lastOrNull()?.imageUrl 
+                        ?: ""
 
                     RectangularVendorStoryCard(
                         authorName = authorName,
-                        imageUrl = avatarUrl,
+                        imageUrl = latestStoryImage,
                         statusCount = groupItems.size,
                         isAllViewed = isAllViewed,
                         primary = primary,
                         onClick = {
-                            if (targetIndex >= 0) onStoryClick(targetIndex)
+                            onStoryClick(groupItems, targetIndexInGroup)
                         }
                     )
                 }

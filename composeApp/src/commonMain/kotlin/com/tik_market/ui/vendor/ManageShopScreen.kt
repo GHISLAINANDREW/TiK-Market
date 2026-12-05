@@ -37,6 +37,8 @@ fun ManageShopScreen(
     shopName: String,
     onSaveShop: (name: String, description: String, phone: String, location: String, category: String) -> Unit,
     onEditProduct: (productId: Int, title: String, description: String, price: String, comparePrice: String, category: String, stock: String, unit: String, imageUrl: String) -> Unit = { _, _, _, _, _, _, _, _, _ -> },
+    onAddProductClick: () -> Unit = {},
+    onPublishReel: () -> Unit = {},
     refreshSignal: Int = 0
 ) {
     BoxWithConstraints {
@@ -44,9 +46,11 @@ fun ManageShopScreen(
         val ts = LocalAppStrings.current
 
     var products by remember { mutableStateOf<List<ApiProduct>>(emptyList()) }
+    var myReels by remember { mutableStateOf<List<ApiReel>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var showEditForm by remember { mutableStateOf(false) }
     var deleteConfirm by remember { mutableStateOf<Int?>(null) }
+    var deleteReelConfirm by remember { mutableStateOf<Int?>(null) }
     var shopId by remember { mutableStateOf(0) }
     var editName by remember { mutableStateOf("") }
     var editDescription by remember { mutableStateOf("") }
@@ -111,6 +115,10 @@ fun ManageShopScreen(
 
                 val allProducts = ApiClient.fetchProducts(includeInactive = true)
                 products = allProducts.filter { it.shopId == shop.id }
+
+                try {
+                    myReels = ApiClient.fetchReels().filter { it.shopId == shop.id || it.isOwner }
+                } catch (_: Exception) {}
             }
         } catch (_: Exception) { }
         isLoading = false
@@ -454,23 +462,35 @@ fun ManageShopScreen(
                 }
             }
 
-            // Products header
+            // Products header + Add Product Button
             item {
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        ts.products,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        ts.articlesCount.replace("%d", products.size.toString()),
-                        fontSize = 13.sp,
-                        color = Color.Gray
-                    )
+                    Column {
+                        Text(
+                            ts.products,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            ts.articlesCount.replace("%d", products.size.toString()),
+                            fontSize = 12.sp,
+                            color = Color.Gray
+                        )
+                    }
+
+                    Button(
+                        onClick = onAddProductClick,
+                        colors = ButtonDefaults.buttonColors(containerColor = Green),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Add, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Ajouter un nouveau produit", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
                 }
             }
 
@@ -563,6 +583,40 @@ fun ManageShopScreen(
                                     fontSize = 12.sp,
                                     color = Color.Gray
                                 )
+                                // Vente Flash toggle
+                                val isFlash = prod.comparePrice != null && prod.comparePrice > prod.price
+                                FilterChip(
+                                    selected = isFlash,
+                                    onClick = {
+                                        scope.launch {
+                                            try {
+                                                val newComparePrice = if (isFlash) null else (prod.price * 1.25).toInt()
+                                                ApiClient.updateProduct(
+                                                    productId = prod.id,
+                                                    title = prod.title,
+                                                    description = prod.description,
+                                                    price = prod.price.toDouble(),
+                                                    comparePrice = newComparePrice?.toDouble(),
+                                                    category = prod.category,
+                                                    stock = prod.stock,
+                                                    unit = prod.unit,
+                                                    imageUrl = prod.imageUrl,
+                                                    isStory = prod.isStory
+                                                )
+                                                val shop = ApiClient.fetchShopByVendor()
+                                                if (shop != null) {
+                                                    products = ApiClient.fetchProducts(includeInactive = true).filter { it.shopId == shop.id }
+                                                }
+                                            } catch (_: Exception) {}
+                                        }
+                                    },
+                                    label = { Text(if (isFlash) "⚡ Vente Flash (ON)" else "⚡ Vente Flash", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                    colors = FilterChipDefaults.filterChipColors(
+                                        selectedContainerColor = Orange,
+                                        selectedLabelColor = Color.White
+                                    ),
+                                    modifier = Modifier.padding(top = 4.dp)
+                                )
                             }
                             // Delete button
                             if (deleteConfirm == prod.id) {
@@ -604,6 +658,72 @@ fun ManageShopScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ─── Reels & Vidéos Section ───
+            item {
+                Spacer(Modifier.height(16.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("🎬 Mes Reels & Vidéos", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("${myReels.size} vidéos publiées", fontSize = 12.sp, color = Color.Gray)
+                    }
+                    Button(
+                        onClick = onPublishReel,
+                        colors = ButtonDefaults.buttonColors(containerColor = Green),
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Icon(Icons.Default.Movie, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Publier un Reel", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+
+            if (myReels.isEmpty()) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Text("Aucun reel publié. Publiez une courte vidéo pour booster vos ventes !", color = Color.Gray, fontSize = 13.sp)
+                        }
+                    }
+                }
+            } else {
+                items(myReels) { reel ->
+                    Card(
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = Color.White)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Default.Movie, null, Modifier.size(36.dp), tint = Green)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(reel.description.ifBlank { "Reel vidéo" }, fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 1)
+                                Text("❤️ ${reel.likeCount} J'aime", fontSize = 12.sp, color = Color.Gray)
+                            }
+                            IconButton(onClick = {
+                                scope.launch {
+                                    try {
+                                        ApiClient.deleteReel(reel.id)
+                                        myReels = myReels.filter { it.id != reel.id }
+                                    } catch (_: Exception) {}
+                                }
+                            }) {
+                                Icon(Icons.Default.Delete, null, tint = RedAccent)
                             }
                         }
                     }

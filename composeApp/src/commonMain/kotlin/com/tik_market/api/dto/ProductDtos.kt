@@ -3,8 +3,39 @@ package com.tik_market.api.dto
 import com.tik_market.api.ApiClient
 import com.tik_market.data.models.Product
 import com.tik_market.utils.UrlUtils
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.intOrNull
+
+object FlexibleBooleanSerializer : KSerializer<Boolean> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("FlexibleBoolean", PrimitiveKind.BOOLEAN)
+
+    override fun deserialize(decoder: Decoder): Boolean {
+        return if (decoder is JsonDecoder) {
+            val element = decoder.decodeJsonElement()
+            if (element is JsonPrimitive) {
+                element.booleanOrNull ?: (element.intOrNull == 1) ?: (element.content == "1" || element.content.equals("true", ignoreCase = true))
+            } else {
+                false
+            }
+        } else {
+            try { decoder.decodeBoolean() } catch (_: Exception) { false }
+        }
+    }
+
+    override fun serialize(encoder: Encoder, value: Boolean) {
+        encoder.encodeBoolean(value)
+    }
+}
 
 @Serializable
 data class ApiShop(
@@ -50,8 +81,11 @@ data class ApiProduct(
     val rating: Float = 0f,
     @SerialName("total_reviews") val totalReviews: Int = 0,
     @SerialName("total_sales") val totalSales: Int = 0,
+    @Serializable(with = FlexibleBooleanSerializer::class)
     @SerialName("is_active") val isActive: Boolean = true,
+    @Serializable(with = FlexibleBooleanSerializer::class)
     @SerialName("is_verified") val isVerified: Boolean = false,
+    @Serializable(with = FlexibleBooleanSerializer::class)
     @SerialName("is_story") val isStory: Boolean = false,
     @SerialName("user_purchase_count") val userPurchaseCount: Int = 0,
     val reviews: List<ApiReview>? = null

@@ -1,5 +1,6 @@
 package com.tik_market.ui.misc
 
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -25,13 +29,7 @@ import com.tik_market.theme.*
 import com.tik_market.ui.chat.openUrl
 import com.tik_market.ui.components.loadImageFromUrl
 import com.tik_market.utils.LocalAppStrings
-import androidx.compose.ui.graphics.ImageBitmap
-import kotlinx.coroutines.launch
 
-/**
- * Écran "Carte des boutiques" — affiche une liste avec localisation
- * et un lien vers Google Maps pour chaque boutique.
- */
 private fun calculateDistanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: Double): Double {
     val r = 6371.0
     val dLat = (lat2 - lat1) * (kotlin.math.PI / 180.0)
@@ -54,7 +52,7 @@ fun ShopsMapScreen(
     var searchQuery by remember { mutableStateOf("") }
     var userLat by remember { mutableStateOf<Double?>(null) }
     var userLng by remember { mutableStateOf<Double?>(null) }
-    // Store loaded logos
+    var viewMode by remember { mutableStateOf("radar") } // "radar" or "list"
     var shopLogos by remember { mutableStateOf<Map<Int, ImageBitmap>>(emptyMap()) }
     val scope = rememberCoroutineScope()
     val ts = LocalAppStrings.current
@@ -73,7 +71,6 @@ fun ShopsMapScreen(
         try {
             val fetched = ApiClient.fetchShops()
             shops = fetched
-            // Load logos for all shops
             fetched.forEach { shop ->
                 if (shop.logo.isNotBlank()) {
                     try {
@@ -129,15 +126,52 @@ fun ShopsMapScreen(
                     leadingIcon = { Icon(Icons.Default.Search, null, tint = Color.Gray) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Green, unfocusedBorderColor = Color.Transparent, focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
                 )
 
-                // Vue liste des boutiques avec localisation
+                // Mode Selector (Radar Xender vs Liste)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = viewMode == "radar",
+                        onClick = { viewMode = "radar" },
+                        label = { Text("⚡ Radar Proximité (Xender)", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Green,
+                            selectedLabelColor = Color.White
+                        )
+                    )
+                    FilterChip(
+                        selected = viewMode == "list",
+                        onClick = { viewMode = "list" },
+                        label = { Text("📋 Liste des Boutiques", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = Green,
+                            selectedLabelColor = Color.White
+                        )
+                    )
+                }
+
+                // Vue Radar ou Liste
                 LazyColumn(
                     Modifier.fillMaxSize().padding(horizontal = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    if (viewMode == "radar") {
+                        item {
+                            XenderProximityRadar(
+                                shops = filteredShops,
+                                shopLogos = shopLogos,
+                                userLat = userLat,
+                                userLng = userLng,
+                                onShopClick = onShopClick
+                            )
+                        }
+                    }
+
                     if (filteredShops.isEmpty()) {
                         item {
                             Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
@@ -187,6 +221,173 @@ fun ShopsMapScreen(
 }
 
 @Composable
+private fun XenderProximityRadar(
+    shops: List<ApiShop>,
+    shopLogos: Map<Int, ImageBitmap>,
+    userLat: Double?,
+    userLng: Double?,
+    onShopClick: (Int) -> Unit
+) {
+    val infiniteTransition = rememberInfiniteTransition()
+    val pulseProgress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        )
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(380.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(Color(0xFF0F172A)),
+        contentAlignment = Alignment.Center
+    ) {
+        // ── Animated Concentric Radar Waves (Xender style) ──
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val center = center
+            val maxRadius = size.minDimension / 2f
+
+            // Radar concentric orbit guide rings
+            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.35f, center = center, style = Stroke(width = 1.5.dp.toPx()))
+            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.65f, center = center, style = Stroke(width = 1.5.dp.toPx()))
+            drawCircle(color = Color.White.copy(alpha = 0.08f), radius = maxRadius * 0.90f, center = center, style = Stroke(width = 1.5.dp.toPx()))
+
+            // Expanding animated radar wave pulse rings
+            for (i in 0..2) {
+                val progress = (pulseProgress + i * 0.33f) % 1.0f
+                val radius = maxRadius * progress
+                val alpha = (1.0f - progress) * 0.4f
+                drawCircle(
+                    color = Color(0xFF22C55E).copy(alpha = alpha.coerceIn(0f, 1f)),
+                    radius = radius,
+                    center = center,
+                    style = Stroke(width = (2.dp * (1f - progress)).toPx())
+                )
+            }
+        }
+
+        // ── Center User Node ("Vous êtes ici") ──
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier.align(Alignment.Center)
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF22C55E),
+                shadowElevation = 6.dp,
+                modifier = Modifier.size(48.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.MyLocation, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                }
+            }
+            Spacer(Modifier.height(4.dp))
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color.Black.copy(alpha = 0.75f)
+            ) {
+                Text(
+                    "📍 Vous",
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
+
+        // ── Orbiting Nearby Shop Nodes ──
+        val displayShops = remember(shops, userLat, userLng) {
+            shops.take(8)
+        }
+
+        val totalShops = displayShops.size.coerceAtLeast(1)
+
+        displayShops.forEachIndexed { index, shop ->
+            val distKm = if (userLat != null && userLng != null && shop.latitude != 0.0 && shop.longitude != 0.0) {
+                calculateDistanceKm(userLat, userLng, shop.latitude, shop.longitude)
+            } else {
+                (index + 1) * 0.4
+            }
+
+            val distText = if (distKm < 1.0) "${(distKm * 1000).toInt()} m" else "${(distKm * 10).toInt() / 10.0} km"
+
+            // Determine orbit radius factor
+            val radiusFactor = when {
+                distKm < 0.5 -> 0.32f
+                distKm < 1.5 -> 0.62f
+                else -> 0.88f
+            }
+
+            // Distribute angles evenly around 360 degrees
+            val angleRad = (index * (2 * kotlin.math.PI / totalShops) - kotlin.math.PI / 2).toFloat()
+            val offsetX = (130 * radiusFactor * kotlin.math.cos(angleRad)).dp
+            val offsetY = (130 * radiusFactor * kotlin.math.sin(angleRad)).dp
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier
+                    .offset(x = offsetX, y = offsetY)
+                    .clickable { onShopClick(shop.id) }
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color.White,
+                    border = BorderStroke(2.dp, Color(0xFF22C55E)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.size(40.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        val logo = shopLogos[shop.id]
+                        if (logo != null) {
+                            Image(
+                                bitmap = logo,
+                                contentDescription = shop.name,
+                                modifier = Modifier.fillMaxSize().clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Text(
+                                shop.name.take(2).uppercase(),
+                                fontWeight = FontWeight.Bold,
+                                color = Orange,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = Color(0xFF22C55E)
+                ) {
+                    Text(
+                        "📍 $distText",
+                        color = Color.White,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                    )
+                }
+                Text(
+                    shop.name,
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    modifier = Modifier.widthIn(max = 65.dp),
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ShopMapCard(
     shop: ApiShop,
     logo: ImageBitmap?,
@@ -218,7 +419,7 @@ private fun ShopMapCard(
                     if (logo != null) {
                         Image(bitmap = logo, contentDescription = shop.name,
                             modifier = Modifier.fillMaxSize(),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                            contentScale = ContentScale.Crop
                         )
                     } else {
                         Text(shop.name.take(2).uppercase(), fontWeight = FontWeight.Bold, color = Orange, fontSize = 18.sp)
@@ -299,18 +500,9 @@ private fun ShopMapCard(
                     Text("${shop.productCount}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Green)
                     Text(ts.products, fontSize = 10.sp, color = Color.Gray)
                 }
-                if (shop.rating > 0) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("${shop.rating}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Orange)
-                            Icon(Icons.Default.Star, null, Modifier.size(12.dp), tint = Color(0xFFFFB300))
-                        }
-                        Text(ts.rating, fontSize = 10.sp, color = Color.Gray)
-                    }
-                }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("${shop.totalSales}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color(0xFF1565C0))
-                    Text(ts.sales, fontSize = 10.sp, color = Color.Gray)
+                    Text("${shop.totalSales}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Orange)
+                    Text(ts.salesCount, fontSize = 10.sp, color = Color.Gray)
                 }
             }
         }

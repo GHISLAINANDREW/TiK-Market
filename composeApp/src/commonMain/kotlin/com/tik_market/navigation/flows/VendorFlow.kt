@@ -101,6 +101,10 @@ fun VendorFlow(
                     images = if (img.isNotBlank()) img.split(",").map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
                 )
                 appState.navigateTo(NavScreen.AddProduct)
+            },
+            onAddProductClick = {
+                appState.selectedProduct = null
+                appState.navigateTo(NavScreen.AddProduct)
             }
         )
         NavScreen.AddProduct -> AddProductScreen(

@@ -265,7 +265,10 @@ fun HomeScreen(
                             userRole = userRole,
                             viewedStoryIds = viewedStoryIds,
                             isLoading = state.isLoading,
-                            onStoryClick = { index -> viewedStoryIds = viewedStoryIds + state.stories[index].storyId; onStoryClick(state.stories, index) },
+                            onStoryClick = { groupItems, index ->
+                                viewedStoryIds = viewedStoryIds + groupItems.map { g -> g.storyId }
+                                onStoryClick(groupItems, index)
+                            },
                             onAddStoryClick = { showStoryTypeDialog = true }
                         )
                     }

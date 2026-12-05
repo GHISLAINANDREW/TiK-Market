@@ -10,7 +10,9 @@
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body,#splash,#composeApp{width:100%;height:100%;overflow:hidden}
-html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#fff}
+html,body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#000}
+#composeApp{position:relative;z-index:1}
+#composeApp canvas{position:relative;z-index:2;background:transparent !important}
 #splash{position:fixed;top:0;left:0;z-index:9999;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .4s ease}
 #splash.hidden{opacity:0;pointer-events:none}
 .splash-icon{width:100px;height:100px;margin-bottom:20px}

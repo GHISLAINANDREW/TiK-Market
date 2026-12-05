@@ -43,7 +43,7 @@ actual fun VideoPlayer(
         style.setProperty("height", "100%")
         style.setProperty("object-fit", "contain")
         style.setProperty("background-color", "black")
-        style.setProperty("z-index", "9999")
+        style.setProperty("z-index", "0")
         style.setProperty("pointer-events", "none")
         
         video.muted = false
@@ -55,7 +55,12 @@ actual fun VideoPlayer(
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
 
-        document.body?.appendChild(video)
+        val container = document.getElementById("composeApp") ?: document.body
+        if (container != null && container.firstChild != null) {
+            container.insertBefore(video, container.firstChild)
+        } else {
+            document.body?.appendChild(video)
+        }
 
         js("""
         video.play().catch(function(error) {

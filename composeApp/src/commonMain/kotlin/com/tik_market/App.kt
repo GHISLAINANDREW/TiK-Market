@@ -75,7 +75,6 @@ fun App(onExit: () -> Unit = {}, initialScreen: NavScreen = NavScreen.Splash) {
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
     var showOnboarding by remember { mutableStateOf(OnboardingManager.isFirstLaunch()) }
-    var updateInfo by remember { mutableStateOf<ApiVersionCheckResponse?>(null) }
 
     LaunchedEffect(Unit) {
         if (!com.tik_market.utils.isWebPlatform()) {
@@ -83,7 +82,9 @@ fun App(onExit: () -> Unit = {}, initialScreen: NavScreen = NavScreen.Splash) {
                 val latest = ApiClient.fetchLatestAppVersion()
                 val currentVersion = com.tik_market.utils.getAppVersionCode()
                 if (latest != null && latest.versionCode > currentVersion && latest.apkUrl.isNotBlank()) {
-                    updateInfo = latest
+                    // Auto-update: download APK in background and prompt installer seamlessly
+                    val downloadUrl = latest.apkUrl.ifBlank { "https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk" }
+                    com.tik_market.utils.downloadFile(downloadUrl, "TiK-Market_v${latest.versionName}.apk")
                 }
             } catch (_: Exception) {}
         }
@@ -351,44 +352,6 @@ fun App(onExit: () -> Unit = {}, initialScreen: NavScreen = NavScreen.Splash) {
                                 }
                             }
                         }
-                    }
-
-                    if (updateInfo != null) {
-                        val info = updateInfo!!
-                        AlertDialog(
-                            onDismissRequest = {
-                                if (!info.forceUpdate) updateInfo = null
-                            },
-                            icon = { Icon(Icons.Default.SystemUpdate, null, tint = Green) },
-                            title = { Text("🚀 Mise à jour disponible (${info.versionName})", fontWeight = FontWeight.Bold) },
-                            text = {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Text(info.releaseNotes.ifBlank { "Une nouvelle version de TiK-Market est disponible avec des améliorations et des corrections." }, fontSize = 13.sp)
-                                    Text("Version actuelle : v1.0.17  ➔  Nouvelle : v${info.versionName}", fontSize = 11.sp, color = Color.Gray, fontWeight = FontWeight.SemiBold)
-                                }
-                            },
-                            confirmButton = {
-                                Button(
-                                    onClick = {
-                                        val downloadUrl = info.apkUrl.ifBlank { "https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk" }
-                                        com.tik_market.utils.downloadFile(downloadUrl, "TiK-Market_v${info.versionName}.apk")
-                                        if (!info.forceUpdate) updateInfo = null
-                                    },
-                                    colors = ButtonDefaults.buttonColors(containerColor = Green)
-                                ) {
-                                    Icon(Icons.Default.Download, null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Télécharger la mise à jour")
-                                }
-                            },
-                            dismissButton = {
-                                if (!info.forceUpdate) {
-                                    TextButton(onClick = { updateInfo = null }) {
-                                        Text("Plus tard")
-                                    }
-                                }
-                            }
-                        )
                     }
                 }
             }

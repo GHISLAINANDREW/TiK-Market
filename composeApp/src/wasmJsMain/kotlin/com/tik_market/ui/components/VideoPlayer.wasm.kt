@@ -43,7 +43,7 @@ actual fun VideoPlayer(
             height = "100%"
             objectFit = "contain"
             backgroundColor = "black"
-            zIndex = "9999"
+            zIndex = "0"
             setProperty("pointer-events", "none")
         }
         video.muted = false
@@ -56,7 +56,12 @@ actual fun VideoPlayer(
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
 
-        document.body?.appendChild(video)
+        val container = document.getElementById("composeApp") ?: document.body
+        if (container != null && container.firstChild != null) {
+            container.insertBefore(video, container.firstChild)
+        } else {
+            document.body?.appendChild(video)
+        }
 
         // Try playing the video. Les navigateurs bloquent l'autoplay avec du son si
         // l'utilisateur n'a pas interagi. On tente d'abord avec le son ; si la promesse

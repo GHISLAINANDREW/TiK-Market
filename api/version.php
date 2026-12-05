@@ -3,9 +3,9 @@ header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
 echo json_encode([
-    'version_code' => 24,
-    'version_name' => '1.0.24',
+    'version_code' => 25,
+    'version_name' => '1.0.25',
     'apk_url' => 'https://github.com/GHISLAINANDREW/TiK-Market/releases/latest/download/TiK-Market_latest.apk',
-    'release_notes' => "Mise à jour v1.0.24 : Défilement fluide des Reels sur le Web, cartes de statuts rectangulaires par vendeur, ajout de produit sans fausse alerte et correction définitive de la popup de mise à jour !",
+    'release_notes' => "Mise à jour majeure v1.0.25 : Radar de Proximité Xender avec ondes animées, gestion autonome des Ventes Flash, gestion des Reels vendeur et mise à jour automatique transparente sans popup !",
     'force_update' => false
 ]);
