@@ -186,3 +186,7 @@ tasks.register("incrementVersion") {
         println("Version mise à jour : $nextName (Code: $nextCode)")
     }
 }
+
+tasks.withType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenExec>().configureEach {
+    enabled = false
+}

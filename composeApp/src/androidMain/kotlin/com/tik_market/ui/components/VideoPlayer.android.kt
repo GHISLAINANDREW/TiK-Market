@@ -31,7 +31,8 @@ actual fun VideoPlayer(
     modifier: Modifier,
     isPlaying: Boolean,
     quality: ConnectionQuality,
-    onEnded: () -> Unit
+    onEnded: () -> Unit,
+    audioOnly: Boolean
 ) {
     // Keep the active media source stable while connection quality is re-estimated.
     val safeUrl = remember(url) {
@@ -50,14 +51,18 @@ actual fun VideoPlayer(
         }
     }
 
-    val isAudio = remember(playUri) {
-        playUri.endsWith(".mp3", true) || 
-        playUri.endsWith(".wav", true) || 
-        playUri.endsWith(".m4a", true) || 
-        playUri.endsWith(".aac", true) || 
-        playUri.contains("audio", true) ||
-        playUri.contains("voice", true) ||
-        playUri.contains("voices", true)
+    val isAudio = audioOnly || remember(url) {
+        url.substringBefore('?').substringBefore('#').let { mediaUrl ->
+            mediaUrl.endsWith(".mp3", true) ||
+                mediaUrl.endsWith(".wav", true) ||
+                mediaUrl.endsWith(".m4a", true) ||
+                mediaUrl.endsWith(".aac", true) ||
+                mediaUrl.endsWith(".ogg", true) ||
+                mediaUrl.endsWith(".opus", true) ||
+                mediaUrl.contains("/audio/", true) ||
+                mediaUrl.contains("/voice", true) ||
+                mediaUrl.contains("/voices/", true)
+        }
     }
 
     if (isAudio) {

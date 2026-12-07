@@ -16,5 +16,6 @@ expect fun VideoPlayer(
     modifier: Modifier = Modifier,
     isPlaying: Boolean = true,
     quality: ConnectionQuality = ConnectionQuality.GOOD,
-    onEnded: () -> Unit = {}
+    onEnded: () -> Unit = {},
+    audioOnly: Boolean = false
 )

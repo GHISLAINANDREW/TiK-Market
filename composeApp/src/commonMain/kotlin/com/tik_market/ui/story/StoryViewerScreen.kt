@@ -187,7 +187,9 @@ fun StoryViewerScreen(
                 url = bgAudioUrl,
                 modifier = Modifier.size(1.dp),
                 isPlaying = !isPaused,
-                quality = quality
+                quality = quality,
+                audioOnly = currentStory.mediaType == "voice" || currentStory.mediaType == "audio" ||
+                    currentStory.mediaType == "text" || !captionAudioUrl.isNullOrBlank()
             )
         }
 

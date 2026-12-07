@@ -2,8 +2,8 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
-$verCode = 42;
-$verName = '1.0.42';
+$verCode = 44;
+$verName = '1.0.44';
 
 $vFile = __DIR__ . '/../version.properties';
 if (file_exists($vFile)) {
@@ -21,6 +21,6 @@ echo json_encode([
     'version_code' => $verCode,
     'version_name' => $verName,
     'apk_url' => "https://github.com/GHISLAINANDREW/TiK-Market/releases/download/v$verName/TiK-Market_v$verName.apk",
-    'release_notes' => "Mise à jour v$verName : Recompilation Web Wasm v1.0.42 et synchronisation Vercel.",
+    'release_notes' => "Mise à jour v$verName : Correctif du lecteur vidéo Web, stories vocales et auto-update.",
     'force_update' => false
 ]);

@@ -33,14 +33,14 @@ actual fun VideoPlayer(
     modifier: Modifier,
     isPlaying: Boolean,
     quality: ConnectionQuality,
-    onEnded: () -> Unit
+    onEnded: () -> Unit,
+    audioOnly: Boolean
 ) {
     val videoId = remember { "story-video-${++videoIdCounter}" }
 
     // Keep the current stream stable while periodic network-quality estimates change.
     val safeUrl = remember(url) {
-        val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
-        com.tik_market.utils.UrlUtils.proxyCloudinaryVideo(adaptCloudinaryQuality(resolved, quality))
+        com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
     }
 
     DisposableEffect(safeUrl) {
@@ -59,7 +59,7 @@ actual fun VideoPlayer(
             setProperty("pointer-events", "none")
         }
         // Muted autoplay is allowed by modern browsers and prevents a blank first frame.
-        video.muted = true
+        video.muted = !audioOnly
         video.autoplay = true
         video.playsInline = true
         video.controls = false

@@ -28,15 +28,15 @@ actual fun VideoPlayer(
     modifier: Modifier,
     isPlaying: Boolean,
     quality: ConnectionQuality,
-    onEnded: () -> Unit
+    onEnded: () -> Unit,
+    audioOnly: Boolean
 ) {
     val videoId = remember { "story-video-js-${++videoIdCounter}" }
 
     // Do not change the source as connection estimates update: replacing src
     // interrupts HTMLMediaElement.play() and produces AbortError in the browser.
     val safeUrl = remember(url) {
-        val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
-        com.tik_market.utils.UrlUtils.proxyCloudinaryVideo(adaptCloudinaryQuality(resolved, quality))
+        com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
     }
 
     DisposableEffect(safeUrl) {
@@ -55,7 +55,7 @@ actual fun VideoPlayer(
         style.setProperty("pointer-events", "none")
         
         // Start muted so browser autoplay policies allow the first frame to play.
-        video.muted = true
+        video.muted = !audioOnly
         video.autoplay = true
         video.setAttribute("playsinline", "true")
         video.setAttribute("webkit-playsinline", "true")
