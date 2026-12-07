@@ -9,10 +9,23 @@ import org.w3c.dom.events.Event
 import com.tik_market.utils.ConnectionQuality
 
 private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): String {
-    return url
+    if (!url.contains("res.cloudinary.com") || !url.contains("/video/upload/")) return url
+    val level = when (quality) {
+        ConnectionQuality.GOOD -> "q_auto:good"
+        ConnectionQuality.MEDIUM -> "q_auto:good"
+        ConnectionQuality.POOR -> "q_auto:low"
+    }
+    val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "")
+    return clean.replaceFirst("/video/upload/", "/video/upload/f_auto,$level/")
 }
 
 private var videoIdCounter = 0
+
+@JsFun("""(video) => { try { video.play().catch(function(){}); } catch(e){} }""")
+private external fun playVideoJs(video: HTMLVideoElement)
+
+@JsFun("""(video) => { try { video.pause(); } catch(e){} }""")
+private external fun pauseVideoJs(video: HTMLVideoElement)
 
 @Composable
 actual fun VideoPlayer(
@@ -24,7 +37,8 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-${++videoIdCounter}" }
 
-    val safeUrl = remember(url, quality) {
+    // Keep the current stream stable while periodic network-quality estimates change.
+    val safeUrl = remember(url) {
         val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
         adaptCloudinaryQuality(resolved, quality)
     }
@@ -44,7 +58,8 @@ actual fun VideoPlayer(
             zIndex = "5"
             setProperty("pointer-events", "none")
         }
-        video.muted = false
+        // Muted autoplay is allowed by modern browsers and prevents a blank first frame.
+        video.muted = true
         video.autoplay = true
         video.playsInline = true
         video.controls = false
@@ -56,14 +71,8 @@ actual fun VideoPlayer(
 
         document.body?.appendChild(video)
 
-        try {
-            video.play().catch {
-                video.muted = true
-                video.play()
-            }
-        } catch (_: Exception) {
-            try { video.muted = true; video.play() } catch (_: Exception) { }
-        }
+        video.load()
+        playVideoJs(video)
 
         onDispose {
             try {
@@ -83,9 +92,9 @@ actual fun VideoPlayer(
         val video = document.getElementById(videoId) as? HTMLVideoElement
         if (video != null) {
             if (isPlaying) {
-                try { video.play() } catch (_: Exception) { }
+                playVideoJs(video)
             } else {
-                video.pause()
+                pauseVideoJs(video)
             }
         }
     }

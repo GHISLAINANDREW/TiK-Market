@@ -2,8 +2,8 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
-$verCode = 38;
-$verName = '1.0.38';
+$verCode = 39;
+$verName = '1.0.39';
 
 $vFile = __DIR__ . '/../version.properties';
 if (file_exists($vFile)) {
@@ -21,6 +21,6 @@ echo json_encode([
     'version_code' => $verCode,
     'version_name' => $verName,
     'apk_url' => "https://github.com/GHISLAINANDREW/TiK-Market/releases/download/v$verName/TiK-Market_v$verName.apk",
-    'release_notes' => "Mise à jour v$verName : Correctif d'affichage vidéo Web DOM (z-index 5, document.body append), Reels & Stories.",
+    'release_notes' => "Mise à jour v$verName : Recompilation Web Wasm JS interop @JsFun playVideoJs.",
     'force_update' => false
 ]);

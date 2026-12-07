@@ -9,7 +9,15 @@ import org.w3c.dom.events.Event
 import com.tik_market.utils.ConnectionQuality
 
 private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): String {
-    return url
+    if (!url.contains("res.cloudinary.com") || !url.contains("/video/upload/")) return url
+    val level = when (quality) {
+        ConnectionQuality.GOOD -> "q_auto:good"
+        ConnectionQuality.MEDIUM -> "q_auto:good"
+        ConnectionQuality.POOR -> "q_auto:low"
+    }
+    // Cloudinary transformations belong in the URL path, not the query string.
+    val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "")
+    return clean.replaceFirst("/video/upload/", "/video/upload/f_auto,$level/")
 }
 
 private var videoIdCounter = 0
@@ -24,7 +32,9 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-js-${++videoIdCounter}" }
 
-    val safeUrl = remember(url, quality) {
+    // Do not change the source as connection estimates update: replacing src
+    // interrupts HTMLMediaElement.play() and produces AbortError in the browser.
+    val safeUrl = remember(url) {
         val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
         adaptCloudinaryQuality(resolved, quality)
     }
@@ -44,7 +54,8 @@ actual fun VideoPlayer(
         style.setProperty("z-index", "5")
         style.setProperty("pointer-events", "none")
         
-        video.muted = false
+        // Start muted so browser autoplay policies allow the first frame to play.
+        video.muted = true
         video.autoplay = true
         video.setAttribute("playsinline", "true")
         video.setAttribute("webkit-playsinline", "true")
@@ -56,15 +67,8 @@ actual fun VideoPlayer(
 
         document.body?.appendChild(video)
 
-        js("""
-        var p = video.play();
-        if (p && p.then) {
-            p.catch(function() {
-                video.muted = true;
-                video.play();
-            });
-        }
-        """)
+        video.load()
+        video.play().catch { }
 
         onDispose {
             try {
@@ -83,7 +87,7 @@ actual fun VideoPlayer(
         val video = document.getElementById(videoId) as? HTMLVideoElement
         if (video != null) {
             if (isPlaying) {
-                js("video.play().catch(function(){});")
+                video.play().catch { }
             } else {
                 video.pause()
             }

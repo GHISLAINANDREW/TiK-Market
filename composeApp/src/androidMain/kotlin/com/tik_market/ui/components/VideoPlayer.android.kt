@@ -14,14 +14,15 @@ import com.tik_market.utils.UrlUtils
  * e.g. ?q_auto:low (poor), ?q_auto:good (good), no param (default).
  */
 private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): String {
-    if (!url.contains("cloudinary.com")) return url
-    val qualityParam = when (quality) {
-        ConnectionQuality.GOOD    -> return url          // full quality
+    if (!url.contains("res.cloudinary.com") || !url.contains("/video/upload/")) return url
+    val level = when (quality) {
+        ConnectionQuality.GOOD -> "q_auto:good"
         ConnectionQuality.MEDIUM -> "q_auto:good"
-        ConnectionQuality.POOR   -> "q_auto:low"
+        ConnectionQuality.POOR -> "q_auto:low"
     }
-    val separator = if (url.contains("?")) "&" else "?"
-    return "$url${separator}$qualityParam"
+    // Cloudinary transformations are path components, not query parameters.
+    val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "")
+    return clean.replaceFirst("/video/upload/", "/video/upload/f_auto,$level/")
 }
 
 @Composable
@@ -32,7 +33,10 @@ actual fun VideoPlayer(
     quality: ConnectionQuality,
     onEnded: () -> Unit
 ) {
-    val safeUrl = remember(url) { UrlUtils.resolveSafeUrl(url) }
+    // Keep the active media source stable while connection quality is re-estimated.
+    val safeUrl = remember(url) {
+        adaptCloudinaryQuality(UrlUtils.resolveSafeUrl(url), quality)
+    }
     
     // Keyed ONLY on safeUrl to stay on the video stream without reloading mid-play
     val playUri = remember(safeUrl) { 
@@ -40,7 +44,7 @@ actual fun VideoPlayer(
     }
     
     // Background caching for NEXT time
-    SideEffect {
+    LaunchedEffect(safeUrl) {
         if (PersistentMediaCache.getCachedPath(safeUrl) == null) {
             PersistentMediaCache.cacheMediaAsync(safeUrl)
         }

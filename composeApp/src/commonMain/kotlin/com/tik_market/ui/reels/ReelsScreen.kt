@@ -59,13 +59,6 @@ fun ReelsScreen(
     LaunchedEffect(Unit) {
         isLoading = true
         reels = ApiClient.fetchReels()
-        // Mocking if empty
-        if (reels.isEmpty()) {
-            reels = listOf(
-                ApiReel(1, 1, "Boutique de Will", null, "https://www.w3schools.com/html/mov_bbb.mp4", "Découvrez nos produits frais ! 🍗"),
-                ApiReel(2, 2, "Mode & Élégance", null, "https://www.w3schools.com/html/mov_bbb.mp4", "Nouvel arrivage Pagne Wax ✨")
-            )
-        }
         isLoading = false
     }
 
