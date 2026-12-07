@@ -2,8 +2,8 @@
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: *');
 
-$verCode = 40;
-$verName = '1.0.40';
+$verCode = 41;
+$verName = '1.0.41';
 
 $vFile = __DIR__ . '/../version.properties';
 if (file_exists($vFile)) {
@@ -21,6 +21,6 @@ echo json_encode([
     'version_code' => $verCode,
     'version_name' => $verName,
     'apk_url' => "https://github.com/GHISLAINANDREW/TiK-Market/releases/download/v$verName/TiK-Market_v$verName.apk",
-    'release_notes' => "Mise à jour v$verName : Correctif du schéma vercel.json et déploiement Vercel réussi.",
+    'release_notes' => "Mise à jour v$verName : Correctif de compatibilité Linux GitHub Actions runner (org.gradle.java.home).",
     'force_update' => false
 ]);
