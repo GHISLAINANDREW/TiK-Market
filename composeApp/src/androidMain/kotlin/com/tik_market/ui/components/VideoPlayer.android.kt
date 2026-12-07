@@ -35,7 +35,7 @@ actual fun VideoPlayer(
 ) {
     // Keep the active media source stable while connection quality is re-estimated.
     val safeUrl = remember(url) {
-        adaptCloudinaryQuality(UrlUtils.resolveSafeUrl(url), quality)
+        UrlUtils.proxyCloudinaryVideo(adaptCloudinaryQuality(UrlUtils.resolveSafeUrl(url), quality))
     }
     
     // Keyed ONLY on safeUrl to stay on the video stream without reloading mid-play

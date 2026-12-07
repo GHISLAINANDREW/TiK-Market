@@ -4,6 +4,14 @@ import com.tik_market.api.ApiClient
 
 object UrlUtils {
 
+    /** Route Cloudinary video playback through our API so networks that reset
+     * direct Cloudinary connections can still stream the video. */
+    fun proxyCloudinaryVideo(url: String): String {
+        if (!url.startsWith("https://res.cloudinary.com/") || !url.contains("/video/upload/")) return url
+        val apiBase = ApiClient.getBaseUrls().firstOrNull()?.trimEnd('/') ?: return url
+        return "$apiBase/reels/video.php?url=${ApiClient.encodeUri(url)}"
+    }
+
     /**
      * Resolves a URL to an absolute path using the currently working ApiClient base domain.
      * Bypasses ISP blocks (such as Orange Cameroun blocking onrender.com or workers.dev subdomains)

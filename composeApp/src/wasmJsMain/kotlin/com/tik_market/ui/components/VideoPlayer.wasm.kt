@@ -40,7 +40,7 @@ actual fun VideoPlayer(
     // Keep the current stream stable while periodic network-quality estimates change.
     val safeUrl = remember(url) {
         val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
-        adaptCloudinaryQuality(resolved, quality)
+        com.tik_market.utils.UrlUtils.proxyCloudinaryVideo(adaptCloudinaryQuality(resolved, quality))
     }
 
     DisposableEffect(safeUrl) {

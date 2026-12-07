@@ -36,7 +36,7 @@ actual fun VideoPlayer(
     // interrupts HTMLMediaElement.play() and produces AbortError in the browser.
     val safeUrl = remember(url) {
         val resolved = com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
-        adaptCloudinaryQuality(resolved, quality)
+        com.tik_market.utils.UrlUtils.proxyCloudinaryVideo(adaptCloudinaryQuality(resolved, quality))
     }
 
     DisposableEffect(safeUrl) {
