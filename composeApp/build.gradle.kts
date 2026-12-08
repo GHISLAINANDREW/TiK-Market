@@ -13,10 +13,10 @@ plugins {
 kotlin {
     @OptIn(org.jetbrains.kotlin.gradle.ExperimentalWasmDsl::class)
     wasmJs {
+        nodejs()
         compilerOptions {
             moduleName.set("composeApp")
         }
-        // Node.js version and download configuration are handled in gradle.properties
         browser {
             commonWebpackConfig {
                 outputFileName = "composeApp.js"
@@ -29,10 +29,10 @@ kotlin {
     }
 
     js {
+        nodejs()
         compilerOptions {
             moduleName.set("composeApp")
         }
-        // Node.js version and download configuration are handled in gradle.properties
         browser {
             commonWebpackConfig {
                 outputFileName = "composeApp.js"

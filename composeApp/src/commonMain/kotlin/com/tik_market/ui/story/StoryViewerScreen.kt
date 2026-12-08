@@ -122,16 +122,17 @@ fun StoryViewerScreen(
         }
     }
 
-    // Auto-advance timer using delay.
-    // NOTE: les stories vidéo avancent via onEnded du lecteur vidéo (pas ce timer),
-    // sinon une vidéo serait coupée après 5 secondes fixes.
+    // Auto-advance timer using delay for image/text stories.
+    // Video and voice/audio stories advance via onEnded of the player.
     val currentStoryForTimer = stories.getOrNull(currentIndex)
     LaunchedEffect(currentIndex, isPaused) {
         if (isPaused || stories.isEmpty()) return@LaunchedEffect
-        if (currentStoryForTimer?.mediaType == "video") return@LaunchedEffect
+        val isMedia = currentStoryForTimer?.mediaType == "video" || currentStoryForTimer?.mediaType == "voice" || currentStoryForTimer?.mediaType == "audio"
+        if (isMedia) return@LaunchedEffect
+
         val totalTicks = 100
         val tickMs = storyDurationMs / totalTicks
-        for (step in 1..totalTicks) {
+        for (step in (if (progress > 0f) (progress * totalTicks).toInt() else 1)..totalTicks) {
             delay(tickMs)
             if (isPaused) return@LaunchedEffect
             progress = step.toFloat() / totalTicks
@@ -180,6 +181,15 @@ fun StoryViewerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(if (isWeb && currentStory.mediaType == "video") Color.Transparent else Color.Black)
+            .pointerInput(currentStory.storyId) {
+                detectTapGestures(
+                    onPress = {
+                        isPaused = true
+                        tryAwaitRelease()
+                        isPaused = false
+                    }
+                )
+            }
     ) {
         // Optional Background Sound / Audio Player for Photo, Text & Voice Stories
         if (!bgAudioUrl.isNullOrBlank()) {
