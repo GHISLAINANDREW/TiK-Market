@@ -14,34 +14,34 @@ private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): Str
         ConnectionQuality.MEDIUM -> "q_auto:good"
         ConnectionQuality.POOR -> "q_auto:low"
     }
-    val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "")
-    return clean.replaceFirst("/video/upload/", "/video/upload/f_auto,$level/")
+    val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "").replace("f_auto,", "")
+    return clean.replaceFirst("/video/upload/", "/video/upload/f_mp4,$level/")
 }
 
 private var videoIdCounter = 0
 
-@JsFun("""(video) => {
-    try {
+@JsFun("""(video) => { 
+    try { 
         if (!video) return;
-        const p = video.play();
+        const p = video.play(); 
         if (p && typeof p.catch === "function") {
-            p.catch(function() {
+            p.catch(function(err){ 
                 video.muted = true;
                 const retry = video.play();
                 if (retry && typeof retry.catch === "function") {
-                    retry.catch(function() {});
+                    retry.catch(function(e){});
                 }
-            });
+            }); 
         }
-    } catch (e) {}
+    } catch(e){} 
 }""")
 private external fun playVideoJs(video: HTMLVideoElement?)
 
-@JsFun("""(video) => {
-    try {
+@JsFun("""(video) => { 
+    try { 
         if (!video) return;
-        video.pause();
-    } catch (e) {}
+        video.pause(); 
+    } catch(e){} 
 }""")
 private external fun pauseVideoJs(video: HTMLVideoElement?)
 
@@ -57,9 +57,7 @@ private external fun pauseVideoJs(video: HTMLVideoElement?)
 }""")
 private external fun getVideoErrorJs(video: HTMLVideoElement?): String
 
-@JsFun("""(msg) => {
-    try { console.error(msg); } catch (e) {}
-}""")
+@JsFun("""(msg) => { try { console.error(msg); } catch(e){} }""")
 private external fun logErrorJs(msg: String)
 
 @Composable

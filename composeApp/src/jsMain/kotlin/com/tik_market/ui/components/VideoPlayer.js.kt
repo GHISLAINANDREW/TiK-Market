@@ -15,8 +15,8 @@ private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): Str
         ConnectionQuality.MEDIUM -> "q_auto:good"
         ConnectionQuality.POOR -> "q_auto:low"
     }
-    val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "")
-    return clean.replaceFirst("/video/upload/", "/video/upload/f_auto,$level/")
+    val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "").replace("f_auto,", "")
+    return clean.replaceFirst("/video/upload/", "/video/upload/f_mp4,$level/")
 }
 
 private var videoIdCounter = 0
@@ -32,8 +32,9 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-js-${++videoIdCounter}" }
 
-    val safeUrl = remember(url) {
-        com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
+    val adaptedUrl = remember(url, quality) { adaptCloudinaryQuality(url, quality) }
+    val safeUrl = remember(adaptedUrl) {
+        com.tik_market.utils.UrlUtils.resolveSafeUrl(adaptedUrl)
     }
 
     DisposableEffect(safeUrl) {
@@ -53,7 +54,6 @@ actual fun VideoPlayer(
         style.setProperty("z-index", "5")
         style.setProperty("pointer-events", "none")
         
-        // Start muted if audioOnly is false to comply with browser autoplay policies
         video.muted = !audioOnly
         video.autoplay = true
         video.setAttribute("playsinline", "true")
@@ -63,6 +63,7 @@ actual fun VideoPlayer(
 
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
+        video.addEventListener("error", { e -> println("[VideoPlayer.js] Error: $e") })
 
         document.body?.appendChild(video)
 
@@ -85,7 +86,6 @@ actual fun VideoPlayer(
         }
     }
 
-    // Update mute state dynamically when audioOnly changes (e.g. user toggles sound)
     LaunchedEffect(audioOnly) {
         val video = document.getElementById(videoId) as? HTMLVideoElement
         if (video != null) {
