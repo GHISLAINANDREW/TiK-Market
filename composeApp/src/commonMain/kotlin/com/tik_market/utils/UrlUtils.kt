@@ -12,6 +12,25 @@ object UrlUtils {
         return "$apiBase/reels/video.php?url=${ApiClient.encodeUri(url)}"
     }
 
+    private fun decodeUrl(encoded: String): String {
+        try {
+            return encoded
+                .replace("%3A", ":", ignoreCase = true)
+                .replace("%2F", "/", ignoreCase = true)
+                .replace("%3F", "?", ignoreCase = true)
+                .replace("%3D", "=", ignoreCase = true)
+                .replace("%26", "&", ignoreCase = true)
+                .replace("%2B", "+", ignoreCase = true)
+                .replace("%20", " ", ignoreCase = true)
+                .replace("%2C", ",", ignoreCase = true)
+                .replace("%2E", ".", ignoreCase = true)
+                .replace("%5F", "_", ignoreCase = true)
+                .replace("%2D", "-", ignoreCase = true)
+        } catch (_: Exception) {
+            return encoded
+        }
+    }
+
     /**
      * Resolves a URL to an absolute path using the currently working ApiClient base domain.
      * Bypasses ISP blocks (such as Orange Cameroun blocking onrender.com or workers.dev subdomains)
@@ -21,14 +40,21 @@ object UrlUtils {
         if (url.isNullOrBlank()) return ""
         if (url.startsWith("data:") || url.startsWith("#")) return url
 
+        var cleanedUrl = url
+        // If URL points to the PHP video proxy (video.php?url=...), unproxy it for web / non-PHP clients
+        if (cleanedUrl.contains("video.php?url=")) {
+            val encoded = cleanedUrl.substringAfter("video.php?url=").substringBefore("&")
+            cleanedUrl = decodeUrl(encoded)
+        }
+
         val activeBase = ApiClient.baseUrl.trimEnd('/')
 
         // 1. Resolve relative URLs against active base domain
-        var absoluteUrl = if (!url.startsWith("http")) {
-            val cleanPath = url.trimStart('/', '\\').replace("\\", "/")
+        var absoluteUrl = if (!cleanedUrl.startsWith("http")) {
+            val cleanPath = cleanedUrl.trimStart('/', '\\').replace("\\", "/")
             "$activeBase/$cleanPath"
         } else {
-            url
+            cleanedUrl
         }
 
         // 2. Fix protocol for development tunnels
@@ -47,4 +73,3 @@ object UrlUtils {
         return absoluteUrl
     }
 }
-
