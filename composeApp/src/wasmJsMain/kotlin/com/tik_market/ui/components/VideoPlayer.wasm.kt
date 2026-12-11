@@ -5,7 +5,6 @@ import androidx.compose.ui.Modifier
 import kotlinx.browser.document
 import org.w3c.dom.HTMLVideoElement
 import org.w3c.dom.events.Event
-
 import com.tik_market.utils.ConnectionQuality
 
 private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): String {
@@ -21,18 +20,47 @@ private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): Str
 
 private var videoIdCounter = 0
 
-@JsFun("""(video) => { 
-    try { 
-        video.play().catch(function(err){ 
-            video.muted = true;
-            video.play().catch(function(e){});
-        }); 
-    } catch(e){} 
+@JsFun("""(video) => {
+    try {
+        if (!video) return;
+        const p = video.play();
+        if (p && typeof p.catch === "function") {
+            p.catch(function() {
+                video.muted = true;
+                const retry = video.play();
+                if (retry && typeof retry.catch === "function") {
+                    retry.catch(function() {});
+                }
+            });
+        }
+    } catch (e) {}
 }""")
-private external fun playVideoJs(video: HTMLVideoElement)
+private external fun playVideoJs(video: HTMLVideoElement?)
 
-@JsFun("""(video) => { try { video.pause(); } catch(e){} }""")
-private external fun pauseVideoJs(video: HTMLVideoElement)
+@JsFun("""(video) => {
+    try {
+        if (!video) return;
+        video.pause();
+    } catch (e) {}
+}""")
+private external fun pauseVideoJs(video: HTMLVideoElement?)
+
+@JsFun("""(video) => {
+    if (!video || !video.error) return "unknown";
+    switch (video.error.code) {
+        case 1: return "MEDIA_ERR_ABORTED (1)";
+        case 2: return "MEDIA_ERR_NETWORK (2)";
+        case 3: return "MEDIA_ERR_DECODE (3)";
+        case 4: return "MEDIA_ERR_SRC_NOT_SUPPORTED (4)";
+        default: return "CODE_" + video.error.code;
+    }
+}""")
+private external fun getVideoErrorJs(video: HTMLVideoElement?): String
+
+@JsFun("""(msg) => {
+    try { console.error(msg); } catch (e) {}
+}""")
+private external fun logErrorJs(msg: String)
 
 @Composable
 actual fun VideoPlayer(
@@ -44,70 +72,101 @@ actual fun VideoPlayer(
     audioOnly: Boolean
 ) {
     val videoId = remember { "story-video-${++videoIdCounter}" }
-
-    val safeUrl = remember(url) {
-        com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
+    val adaptedUrl = remember(url, quality) { adaptCloudinaryQuality(url, quality) }
+    val safeUrl = remember(adaptedUrl) {
+        com.tik_market.utils.UrlUtils.resolveSafeUrl(adaptedUrl)
     }
 
-    DisposableEffect(safeUrl) {
-        val video = document.createElement("video") as HTMLVideoElement
-        video.id = videoId
-        video.src = safeUrl
-        video.crossOrigin = "anonymous"
-        video.preload = "auto"
-        video.style.apply {
-            position = "fixed"
-            top = "0"
-            left = "0"
-            width = "100vw"
-            height = "100vh"
-            objectFit = "cover"
-            backgroundColor = "black"
-            zIndex = "5"
-            setProperty("pointer-events", "none")
-        }
-        video.muted = !audioOnly
-        video.autoplay = true
-        video.playsInline = true
-        video.controls = false
-        video.loop = true
+    val currentIsPlaying by rememberUpdatedState(isPlaying)
+    val currentAudioOnly by rememberUpdatedState(audioOnly)
+    val currentOnEnded by rememberUpdatedState(onEnded)
 
-        val onEndedHandler: (Event) -> Unit = { onEnded() }
+    var isReady by remember(safeUrl) { mutableStateOf(false) }
+
+    DisposableEffect(videoId, safeUrl) {
+        isReady = false
+
+        val video = (document.createElement("video") as HTMLVideoElement).apply {
+            id = videoId
+            crossOrigin = "anonymous"
+            preload = "auto"
+            muted = !currentAudioOnly
+            autoplay = currentIsPlaying
+            playsInline = true
+            controls = false
+            loop = true
+
+            style.apply {
+                position = "fixed"
+                top = "0"
+                left = "0"
+                width = "100vw"
+                height = "100dvh"
+                objectFit = "cover"
+                backgroundColor = "black"
+                zIndex = "5"
+                setProperty("pointer-events", "none")
+            }
+
+            src = safeUrl
+        }
+
+        val onCanPlay: (Event) -> Unit = {
+            isReady = true
+            if (currentIsPlaying) {
+                video.muted = !currentAudioOnly
+                playVideoJs(video)
+            }
+        }
+
+        val onLoadedData: (Event) -> Unit = {
+            isReady = true
+        }
+
+        val onEndedHandler: (Event) -> Unit = {
+            currentOnEnded()
+        }
+
+        val onErrorHandler: (Event) -> Unit = {
+            val errDetail = getVideoErrorJs(video)
+            logErrorJs("[VideoPlayer.wasm] id=$videoId | error=$errDetail | url=$safeUrl")
+        }
+
+        video.addEventListener("canplay", onCanPlay)
+        video.addEventListener("loadeddata", onLoadedData)
         video.addEventListener("ended", onEndedHandler)
+        video.addEventListener("error", onErrorHandler)
 
         document.body?.appendChild(video)
-
         video.load()
-        playVideoJs(video)
 
         onDispose {
             try {
+                video.removeEventListener("canplay", onCanPlay)
+                video.removeEventListener("loadeddata", onLoadedData)
                 video.removeEventListener("ended", onEndedHandler)
-                video.pause()
+                video.removeEventListener("error", onErrorHandler)
+                pauseVideoJs(video)
                 video.removeAttribute("src")
-                video.load()
-                if (video.parentNode != null) {
-                    video.parentNode?.removeChild(video)
-                }
+                video.parentNode?.removeChild(video)
             } catch (_: Throwable) {}
         }
     }
 
-    LaunchedEffect(audioOnly) {
-        val video = document.getElementById(videoId) as? HTMLVideoElement
-        if (video != null) {
-            video.muted = !audioOnly
-        }
+    LaunchedEffect(videoId, safeUrl, audioOnly) {
+        val video = document.getElementById(videoId) as? HTMLVideoElement ?: return@LaunchedEffect
+        video.muted = !audioOnly
     }
 
-    LaunchedEffect(isPlaying) {
-        val video = document.getElementById(videoId) as? HTMLVideoElement
-        if (video != null) {
-            if (isPlaying) {
+    LaunchedEffect(videoId, safeUrl, isPlaying, isReady) {
+        val video = document.getElementById(videoId) as? HTMLVideoElement ?: return@LaunchedEffect
+        video.muted = !currentAudioOnly
+        if (isPlaying) {
+            if (isReady || video.readyState >= 2) {
                 playVideoJs(video)
-            } else {
-                pauseVideoJs(video)
             }
+        } else {
+            pauseVideoJs(video)
         }
     }
 }
