@@ -53,22 +53,21 @@ actual fun VideoPlayer(
         style.setProperty("z-index", "5")
         style.setProperty("pointer-events", "none")
         
-        video.muted = false
+        // Start muted if audioOnly is false to comply with browser autoplay policies
+        video.muted = !audioOnly
         video.autoplay = true
         video.setAttribute("playsinline", "true")
         video.setAttribute("webkit-playsinline", "true")
         video.controls = false
-        video.loop = false
+        video.loop = true
 
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
-        video.addEventListener("error", { e -> println("[VideoPlayer] Error loading video: $e") })
 
         document.body?.appendChild(video)
 
         video.load()
-        video.play().catch { err ->
-            println("[VideoPlayer] Autoplay prevented, trying muted: $err")
+        video.play().catch {
             video.muted = true
             video.play().catch { }
         }
@@ -83,6 +82,14 @@ actual fun VideoPlayer(
                     video.parentNode?.removeChild(video)
                 }
             } catch (_: Throwable) {}
+        }
+    }
+
+    // Update mute state dynamically when audioOnly changes (e.g. user toggles sound)
+    LaunchedEffect(audioOnly) {
+        val video = document.getElementById(videoId) as? HTMLVideoElement
+        if (video != null) {
+            video.muted = !audioOnly
         }
     }
 

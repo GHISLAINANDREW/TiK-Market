@@ -115,6 +115,7 @@ private fun ReelItem(
     var commentText by remember { mutableStateOf("") }
     var showDeleteConfirm by remember { mutableStateOf(false) }
     var showBigHeart by remember { mutableStateOf(false) }
+    var isMuted by remember { mutableStateOf(true) }
     val scope = rememberCoroutineScope()
 
     Box(
@@ -139,7 +140,8 @@ private fun ReelItem(
             modifier = Modifier.fillMaxSize(),
             isPlaying = isCurrent,
             quality = quality,
-            onEnded = { }
+            onEnded = { },
+            audioOnly = !isMuted
         )
 
         // 2. Animated Big Heart on Double-Tap
@@ -198,6 +200,16 @@ private fun ReelItem(
             // Share
             IconButton(onClick = { com.tik_market.utils.shareText("Regardez ce reel sur TiK-Market !", "Partager le reel") }) {
                 Icon(Icons.Default.Share, null, tint = Color.White, modifier = Modifier.size(32.dp))
+            }
+
+            // Sound Mute/Unmute toggle
+            IconButton(onClick = { isMuted = !isMuted }) {
+                Icon(
+                    if (isMuted) Icons.AutoMirrored.Filled.VolumeOff else Icons.AutoMirrored.Filled.VolumeUp,
+                    null,
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
             }
 
             // Delete (only for the shop owner who added the reel)

@@ -24,7 +24,6 @@ private var videoIdCounter = 0
 @JsFun("""(video) => { 
     try { 
         video.play().catch(function(err){ 
-            console.log('[VideoPlayer] Autoplay blocked, muting...', err);
             video.muted = true;
             video.play().catch(function(e){});
         }); 
@@ -67,15 +66,14 @@ actual fun VideoPlayer(
             zIndex = "5"
             setProperty("pointer-events", "none")
         }
-        video.muted = false
+        video.muted = !audioOnly
         video.autoplay = true
         video.playsInline = true
         video.controls = false
-        video.loop = false
+        video.loop = true
 
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
-        video.addEventListener("error", { e -> println("[VideoPlayer] Error loading video: $e") })
 
         document.body?.appendChild(video)
 
@@ -92,6 +90,13 @@ actual fun VideoPlayer(
                     video.parentNode?.removeChild(video)
                 }
             } catch (_: Throwable) {}
+        }
+    }
+
+    LaunchedEffect(audioOnly) {
+        val video = document.getElementById(videoId) as? HTMLVideoElement
+        if (video != null) {
+            video.muted = !audioOnly
         }
     }
 
