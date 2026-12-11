@@ -12,6 +12,7 @@ import kotlinx.browser.document
 import kotlinx.browser.window
 import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.HTMLVideoElement
+import org.w3c.dom.events.Event
 import org.w3c.files.FileReader
 import org.w3c.files.get
 
@@ -26,38 +27,71 @@ actual fun rememberMediaPickerLauncher(
     return {
         val input = document.createElement("input") as HTMLInputElement
         input.type = "file"
-        input.accept = if (allowVideo || videoOnly) "image/*,video/*" else "image/*"
+        input.accept = when {
+            videoOnly -> "video/*"
+            allowVideo -> "image/*,video/*"
+            else -> "image/*"
+        }
         input.onchange = {
             val file = input.files?.get(0)
             if (file != null) {
-                if (file.type.startsWith("video/")) {
+                val extension = file.name.substringAfterLast('.', "").lowercase()
+                val isVideo = file.type.startsWith("video/") || extension in setOf("mp4", "webm", "mov", "m4v", "3gp")
+                val mimeType = file.type.ifBlank {
+                    if (isVideo) when (extension) {
+                        "webm" -> "video/webm"
+                        "mov" -> "video/quicktime"
+                        "3gp" -> "video/3gpp"
+                        else -> "video/mp4"
+                    } else "image/jpeg"
+                }
+                if (videoOnly && !isVideo) {
+                    onResult(null)
+                } else if (isVideo) {
                     val video = document.createElement("video") as HTMLVideoElement
                     video.preload = "metadata"
-                    video.onloadedmetadata = {
-                        window.asDynamic().URL.revokeObjectURL(video.src)
-                        val duration = video.duration
+                    val objectUrl = window.asDynamic().URL.createObjectURL(file) as String
+                    var readStarted = false
+                    fun finish() {
+                        if (readStarted) return
+                        readStarted = true
+                        val duration = if (video.duration.isFinite()) video.duration else 0.0
+                        window.asDynamic().URL.revokeObjectURL(objectUrl)
                         val reader = FileReader()
                         reader.onload = {
+                            val dataUrl = reader.result.toString().replace(
+                                Regex("^data:[^;,]+"),
+                                "data:$mimeType"
+                            )
                             onResult(MediaPickResult(
-                                dataUrl = reader.result.toString(),
+                                dataUrl = dataUrl,
                                 fileName = file.name,
-                                mimeType = file.type,
+                                mimeType = mimeType,
                                 durationSeconds = duration
                             ))
                         }
+                        reader.onerror = { onResult(null) }
                         reader.readAsDataURL(file)
                     }
-                    video.src = window.asDynamic().URL.createObjectURL(file) as String
+                    video.onloadedmetadata = { finish() }
+                    val onVideoError: (Event) -> Unit = { finish() }
+                    video.addEventListener("error", onVideoError)
+                    video.src = objectUrl
                 } else {
                     val reader = FileReader()
                     reader.onload = {
+                        val dataUrl = reader.result.toString().replace(
+                            Regex("^data:[^;,]+"),
+                            "data:$mimeType"
+                        )
                         onResult(MediaPickResult(
-                            dataUrl = reader.result.toString(),
+                            dataUrl = dataUrl,
                             fileName = file.name,
-                            mimeType = file.type,
+                            mimeType = mimeType,
                             durationSeconds = 0.0
                         ))
                     }
+                    reader.onerror = { onResult(null) }
                     reader.readAsDataURL(file)
                 }
             } else {
@@ -66,6 +100,50 @@ actual fun rememberMediaPickerLauncher(
         }
         input.click()
     }
+}
+
+@Composable
+actual fun rememberAudioPickerLauncher(
+    onResult: (result: MediaPickResult?) -> Unit
+): () -> Unit = {
+    val input = document.createElement("input") as HTMLInputElement
+    input.type = "file"
+    input.accept = "audio/*"
+    input.onchange = {
+        val file = input.files?.get(0)
+        if (file == null) {
+            onResult(null)
+        } else {
+            val extension = file.name.substringAfterLast('.', "").lowercase()
+            val mimeType = file.type.ifBlank {
+                when (extension) {
+                    "mp3" -> "audio/mpeg"
+                    "m4a", "mp4" -> "audio/mp4"
+                    "wav" -> "audio/wav"
+                    "ogg", "oga" -> "audio/ogg"
+                    "opus" -> "audio/opus"
+                    "aac" -> "audio/aac"
+                    "webm" -> "audio/webm"
+                    else -> "audio/mpeg"
+                }
+            }
+            if (!mimeType.startsWith("audio/")) {
+                onResult(null)
+            } else {
+                val reader = FileReader()
+                reader.onload = {
+                    val dataUrl = reader.result.toString().replace(
+                        Regex("^data:[^;,]+"),
+                        "data:$mimeType"
+                    )
+                    onResult(MediaPickResult(dataUrl, file.name, mimeType))
+                }
+                reader.onerror = { onResult(null) }
+                reader.readAsDataURL(file)
+            }
+        }
+    }
+    input.click()
 }
 
 @Composable

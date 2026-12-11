@@ -141,7 +141,7 @@ private fun ReelItem(
             isPlaying = isCurrent,
             quality = quality,
             onEnded = { },
-            audioOnly = !isMuted
+            isMuted = isMuted
         )
 
         // 2. Animated Big Heart on Double-Tap

@@ -85,12 +85,12 @@ fun OnboardingScreen(onComplete: () -> Unit) {
 
     // Animation de particules flottantes (cercles décoratifs)
     val infiniteTransition = rememberInfiniteTransition()
-    val particleOffsets = (0..5).map { i ->
+    val particleOffsets = listOf(3000, 3800, 4600, 5400, 6200, 7000).map { durationMillis ->
         infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 360f,
             animationSpec = infiniteRepeatable(
-                animation = tween((3000 + i * 800).toInt(), easing = LinearEasing),
+                animation = tween(durationMillis, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             )
         )

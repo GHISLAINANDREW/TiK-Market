@@ -61,6 +61,12 @@ expect fun rememberPickFileLauncher(
     onResult: (dataUrl: String?) -> Unit
 ): () -> Unit
 
+/** Platform-specific launcher to pick an audio file and return it as a data URL. */
+@Composable
+expect fun rememberAudioPickerLauncher(
+    onResult: (result: MediaPickResult?) -> Unit
+): () -> Unit
+
 @Composable
 expect fun rememberMediaPickerLauncher(
     allowVideo: Boolean = false,

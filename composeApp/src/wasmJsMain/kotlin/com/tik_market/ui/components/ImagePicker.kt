@@ -16,46 +16,53 @@ import kotlinx.coroutines.launch
  * Opens a file picker for images, reads the file as data URL, then
  * calls onResult with JSON {dataUrl, fileName} or onError with a message.
  */
-@JsFun("""(allowVideo, onResult, onError) => {
+@JsFun("""(allowVideo, videoOnly, onResult, onError) => {
     try {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = allowVideo ? 'image/*,video/*' : 'image/*';
+        input.accept = videoOnly ? 'video/*' : (allowVideo ? 'image/*,video/*' : 'image/*');
         input.onchange = async () => {
             try {
                 const file = input.files[0];
                 if (!file) { onError('Aucun fichier sélectionné'); return; }
                 
-                let duration = 0;
-                if (file.type.startsWith('video/')) {
-                    const video = document.createElement('video');
-                    video.preload = 'metadata';
-                    video.onloadedmetadata = function() {
-                        window.URL.revokeObjectURL(video.src);
-                        duration = video.duration;
-                        const reader = new FileReader();
-                        reader.onload = () => {
-                            onResult(JSON.stringify({
-                                dataUrl: reader.result,
-                                fileName: file.name,
-                                mimeType: file.type,
-                                durationSeconds: duration
-                            }));
-                        };
-                        reader.readAsDataURL(file);
-                    };
-                    video.src = URL.createObjectURL(file);
-                } else {
+                const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov|m4v|3gp)$/i.test(file.name);
+                const mimeType = file.type || (isVideo ? 'video/mp4' : 'image/jpeg');
+                if (videoOnly && !isVideo) { onError('Veuillez choisir une vidéo'); return; }
+                const readFile = (duration) => {
                     const reader = new FileReader();
                     reader.onload = () => {
+                        let dataUrl = String(reader.result);
+                        if (!dataUrl.startsWith('data:' + mimeType)) {
+                            dataUrl = dataUrl.replace(/^data:[^;,]+/, 'data:' + mimeType);
+                        }
                         onResult(JSON.stringify({
-                            dataUrl: reader.result,
+                            dataUrl: dataUrl,
                             fileName: file.name,
-                            mimeType: file.type,
-                            durationSeconds: 0
+                            mimeType: mimeType,
+                            durationSeconds: duration
                         }));
                     };
+                    reader.onerror = () => onError('Impossible de lire ce fichier');
                     reader.readAsDataURL(file);
+                };
+                if (isVideo) {
+                    const video = document.createElement('video');
+                    video.preload = 'metadata';
+                    const objectUrl = window.URL.createObjectURL(file);
+                    let readStarted = false;
+                    const finish = () => {
+                        if (readStarted) return;
+                        readStarted = true;
+                        const duration = Number.isFinite(video.duration) ? video.duration : 0;
+                        window.URL.revokeObjectURL(objectUrl);
+                        readFile(duration);
+                    };
+                    video.onloadedmetadata = finish;
+                    video.onerror = finish;
+                    video.src = objectUrl;
+                } else {
+                    readFile(0);
                 }
             } catch (e) {
                 onError(String(e));
@@ -68,6 +75,7 @@ import kotlinx.coroutines.launch
 }""")
 private external fun nativePickMedia(
     allowVideo: Boolean,
+    videoOnly: Boolean,
     onResult: (String) -> Unit,
     onError: (String) -> Unit
 )
@@ -93,6 +101,7 @@ actual fun rememberMediaPickerLauncher(
     return {
         nativePickMedia(
             allowVideo = allowVideo || videoOnly,
+            videoOnly = videoOnly,
             onResult = { json ->
                 val dataUrl = getJsonProperty(json, "dataUrl")
                 if (dataUrl == null) {
@@ -107,6 +116,50 @@ actual fun rememberMediaPickerLauncher(
             onError = { onResult(null) }
         )
     }
+}
+
+@JsFun("""(onResult, onError) => {
+    try {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'audio/*';
+        input.onchange = () => {
+            const file = input.files && input.files[0];
+            if (!file) { onError('Aucun fichier sélectionné'); return; }
+            const ext = file.name.split('.').pop().toLowerCase();
+            const extensions = { mp3: 'audio/mpeg', m4a: 'audio/mp4', mp4: 'audio/mp4', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/opus', aac: 'audio/aac', webm: 'audio/webm' };
+            const mimeType = file.type || extensions[ext] || 'audio/mpeg';
+            if (!mimeType.startsWith('audio/')) { onError('Veuillez choisir un fichier audio'); return; }
+            const reader = new FileReader();
+            reader.onload = () => {
+                let dataUrl = String(reader.result);
+                if (!dataUrl.startsWith('data:audio/')) dataUrl = dataUrl.replace(/^data:[^,]*,/, 'data:' + mimeType + ';base64,');
+                onResult(JSON.stringify({ dataUrl, fileName: file.name, mimeType }));
+            };
+            reader.onerror = () => onError('Impossible de lire ce fichier audio');
+            reader.readAsDataURL(file);
+        };
+        input.click();
+    } catch (e) { onError(String(e)); }
+}""")
+private external fun nativePickAudio(onResult: (String) -> Unit, onError: (String) -> Unit)
+
+@Composable
+actual fun rememberAudioPickerLauncher(
+    onResult: (result: MediaPickResult?) -> Unit
+): () -> Unit = {
+    nativePickAudio(
+        onResult = { json ->
+            val dataUrl = getJsonProperty(json, "dataUrl")
+            if (dataUrl == null) onResult(null)
+            else onResult(MediaPickResult(
+                dataUrl = dataUrl,
+                fileName = getJsonProperty(json, "fileName") ?: "audio",
+                mimeType = getJsonProperty(json, "mimeType") ?: "audio/mpeg"
+            ))
+        },
+        onError = { onResult(null) }
+    )
 }
 
 @Composable

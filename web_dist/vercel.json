@@ -1,35 +1,62 @@
 {
   "version": 2,
   "cleanUrls": true,
-  "outputDirectory": "web_dist",
+  "outputDirectory": ".",
   "buildCommand": "",
   "framework": null,
   "installCommand": "",
   "rewrites": [
-    { "source": "/s/:id", "destination": "https://tik-market.onrender.com/share.php?p=:id" },
-    { "source": "/share.php", "destination": "https://tik-market.onrender.com/share.php" },
-    { "source": "/api/:path*", "destination": "https://tik-market.onrender.com/:path*" },
-    { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
+    {
+      "source": "/s/:id",
+      "destination": "https://tik-market.onrender.com/share.php?p=:id"
+    },
+    {
+      "source": "/share.php",
+      "destination": "https://tik-market.onrender.com/share.php"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://tik-market.onrender.com/:path*"
+    },
+    {
+      "source": "/((?!.*\\.).*)",
+      "destination": "/index.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Cross-Origin-Embedder-Policy", "value": "credentialless" },
-        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" }
+        {
+          "key": "Cross-Origin-Embedder-Policy",
+          "value": "credentialless"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin"
+        }
       ]
     },
     {
       "source": "/(.*)\\.wasm",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" },
-        { "key": "Content-Type", "value": "application/wasm" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        },
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        }
       ]
     },
     {
       "source": "/(.*)\\.(js|css|png|jpg|svg|json)",
       "headers": [
-        { "key": "Cache-Control", "value": "public, max-age=86400" }
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400"
+        }
       ]
     }
   ]

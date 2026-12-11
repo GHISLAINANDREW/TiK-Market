@@ -109,7 +109,9 @@ fun MainFlow(
                         val targetShopId = userShop?.id ?: 0
 
                         val isVideo = name.endsWith(".mp4", ignoreCase = true) || name.endsWith(".webm", ignoreCase = true) || name.endsWith(".mov", ignoreCase = true) || dataUrl.startsWith("data:video", ignoreCase = true) || name.contains("video", ignoreCase = true)
-                        val isVoice = name == "voice" || dataUrl.startsWith("data:audio", ignoreCase = true) || name.endsWith(".mp3", ignoreCase = true) || name.endsWith(".wav", ignoreCase = true) || name.endsWith(".m4a", ignoreCase = true)
+                        val isVoice = name == "voice" || dataUrl.startsWith("data:audio", ignoreCase = true) ||
+                            listOf(".mp3", ".wav", ".m4a", ".aac", ".ogg", ".oga", ".opus", ".webm", ".flac")
+                                .any { name.endsWith(it, ignoreCase = true) }
                         val isText = name == "text" || dataUrl.startsWith("#")
 
                         val uploadedUrl = if (dataUrl.startsWith("data:")) {
@@ -117,7 +119,17 @@ fun MainFlow(
                                 val result = ApiClient.uploadVideo(dataUrl, if (name.endsWith(".mp4")) name else "$name.mp4")
                                 result?.videoUrl ?: ApiClient.uploadImage(dataUrl, "$name.mp4")
                             } else if (isVoice) {
-                                ApiClient.uploadImage(dataUrl, "$name.mp3")
+                                val audioExtension = when (dataUrl.substringBefore(';').substringAfterLast('/').lowercase()) {
+                                    "mpeg", "mp3" -> "mp3"
+                                    "mp4" -> "m4a"
+                                    "wav", "x-wav" -> "wav"
+                                    "ogg", "opus" -> "ogg"
+                                    "aac" -> "aac"
+                                    "webm" -> "webm"
+                                    else -> "mp3"
+                                }
+                                val uploadName = if (name == "voice") "voice.$audioExtension" else name
+                                ApiClient.uploadImage(dataUrl, uploadName)
                             } else {
                                 ApiClient.uploadImage(dataUrl, name)
                             }
@@ -128,7 +140,8 @@ fun MainFlow(
                         // Dedicated stories API mediaType
                         val mediaType = when {
                             isVideo -> "video"
-                            isVoice -> "voice"
+                            isVoice && name == "voice" -> "voice"
+                            isVoice -> "audio"
                             isText -> "text"
                             else -> "image"
                         }

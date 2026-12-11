@@ -32,7 +32,9 @@ actual fun VideoPlayer(
     isPlaying: Boolean,
     quality: ConnectionQuality,
     onEnded: () -> Unit,
-    audioOnly: Boolean
+    audioOnly: Boolean,
+    isMuted: Boolean,
+    loop: Boolean
 ) {
     // Keep the active media source stable while connection quality is re-estimated.
     val safeUrl = remember(url) {
@@ -51,60 +53,76 @@ actual fun VideoPlayer(
         }
     }
 
-    val isAudio = audioOnly || remember(url) {
-        url.substringBefore('?').substringBefore('#').let { mediaUrl ->
-            mediaUrl.endsWith(".mp3", true) ||
-                mediaUrl.endsWith(".wav", true) ||
-                mediaUrl.endsWith(".m4a", true) ||
-                mediaUrl.endsWith(".aac", true) ||
-                mediaUrl.endsWith(".ogg", true) ||
-                mediaUrl.endsWith(".opus", true) ||
-                mediaUrl.contains("/audio/", true) ||
-                mediaUrl.contains("/voice", true) ||
-                mediaUrl.contains("/voices/", true)
-        }
-    }
+    val isAudio = audioOnly || isAudioMediaUrl(url)
+    val currentIsPlaying = rememberUpdatedState(isPlaying)
+    val currentIsMuted = rememberUpdatedState(isMuted)
+    val currentOnEnded = rememberUpdatedState(onEnded)
 
     if (isAudio) {
-        DisposableEffect(playUri, isPlaying) {
-            var player: android.media.MediaPlayer? = try {
-                android.media.MediaPlayer().apply {
-                    setDataSource(playUri)
-                    setOnPreparedListener { if (isPlaying) start() }
-                    setOnCompletionListener { onEnded() }
-                    setOnErrorListener { _, _, _ -> onEnded(); true }
-                    prepareAsync()
+        var player by remember(playUri) { mutableStateOf<android.media.MediaPlayer?>(null) }
+        var isPrepared by remember(playUri) { mutableStateOf(false) }
+
+        DisposableEffect(playUri, loop) {
+            val mediaPlayer = android.media.MediaPlayer()
+            try {
+                mediaPlayer.setDataSource(playUri)
+                mediaPlayer.isLooping = loop
+                mediaPlayer.setOnPreparedListener { preparedPlayer ->
+                    isPrepared = true
+                    preparedPlayer.setVolume(if (currentIsMuted.value) 0f else 1f, if (currentIsMuted.value) 0f else 1f)
+                    if (currentIsPlaying.value) preparedPlayer.start()
                 }
+                mediaPlayer.setOnCompletionListener { currentOnEnded.value() }
+                mediaPlayer.setOnErrorListener { _, _, _ -> currentOnEnded.value(); true }
+                player = mediaPlayer
+                mediaPlayer.prepareAsync()
             } catch (_: Exception) {
-                onEnded()
-                null
+                player = null
+                currentOnEnded.value()
             }
 
             onDispose {
+                isPrepared = false
+                player = null
                 try {
-                    player?.stop()
-                    player?.release()
+                    mediaPlayer.stop()
+                    mediaPlayer.release()
                 } catch (_: Exception) {}
             }
         }
+
+        LaunchedEffect(player, isPrepared, isPlaying, isMuted) {
+            val activePlayer = player ?: return@LaunchedEffect
+            if (!isPrepared) return@LaunchedEffect
+            activePlayer.setVolume(if (isMuted) 0f else 1f, if (isMuted) 0f else 1f)
+            if (isPlaying) {
+                if (!activePlayer.isPlaying) activePlayer.start()
+            } else if (activePlayer.isPlaying) {
+                activePlayer.pause()
+            }
+        }
     } else {
+        var videoPlayer by remember(playUri) { mutableStateOf<android.media.MediaPlayer?>(null) }
         AndroidView(
             factory = { ctx ->
                 VideoView(ctx).apply {
                     setVideoURI(Uri.parse(playUri))
                     setOnPreparedListener { mp ->
-                        mp.isLooping = false
-                        if (isPlaying) start()
+                        videoPlayer = mp
+                        mp.isLooping = loop
+                        mp.setVolume(if (currentIsMuted.value) 0f else 1f, if (currentIsMuted.value) 0f else 1f)
+                        if (currentIsPlaying.value) start()
                     }
-                    setOnCompletionListener { onEnded() }
+                    setOnCompletionListener { currentOnEnded.value() }
                     setOnErrorListener { _, _, _ ->
-                        onEnded()
+                        currentOnEnded.value()
                         true
                     }
                 }
             },
             modifier = modifier,
             update = { vv ->
+                videoPlayer?.setVolume(if (isMuted) 0f else 1f, if (isMuted) 0f else 1f)
                 if (isPlaying) {
                     if (!vv.isPlaying) vv.start()
                 } else {
@@ -112,5 +130,8 @@ actual fun VideoPlayer(
                 }
             }
         )
+        DisposableEffect(playUri) {
+            onDispose { videoPlayer = null }
+        }
     }
 }

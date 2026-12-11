@@ -13,6 +13,7 @@ sealed class NavScreen(val route: String, val title: String) {
     object Auth : NavScreen("auth", "Connexion")
     object WelcomeRole : NavScreen("welcome-role", "Bienvenue")
     object VendorDashboard : NavScreen("vendor", "Tableau de bord")
+    object VendorPos : NavScreen("vendor-pos", "Caisse & Stock")
     object AddProduct : NavScreen("add-product", "Ajouter produit")
     object Checkout : NavScreen("checkout", "Commander")
     object Payment : NavScreen("payment", "Paiement")

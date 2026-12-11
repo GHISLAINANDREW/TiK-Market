@@ -45,6 +45,7 @@ fun VendorDashboardScreen(
     onPublishReel: () -> Unit = {},
     onGroupBuys: () -> Unit = {},
     onSubscribers: () -> Unit = {},
+    onOpenPos: () -> Unit = {},
     refreshSignal: Int = 0
 ) {
     var internalRefresh by remember { mutableStateOf(0) }
@@ -278,12 +279,13 @@ fun VendorDashboardScreen(
                                 Text(ts.quickActions, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                                 Spacer(Modifier.height(12.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    ActionButton(Icons.Default.ShoppingCart, "Caisse & Stock", Color(0xFF0B7A46), onOpenPos, Modifier.weight(1f))
                                     ActionButton(Icons.Default.AddCircle, ts.addNewLineProduct, Green, onAddProduct, Modifier.weight(1f))
                                     ActionButton(Icons.Default.Store, ts.manageShop, GreenAccent, onManageShop, Modifier.weight(1f))
-                                    ActionButton(Icons.Default.Movie, "Publier un Reel", Orange, onPublishReel, Modifier.weight(1f))
                                 }
                                 Spacer(Modifier.height(12.dp))
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    ActionButton(Icons.Default.Movie, "Publier un Reel", Orange, onPublishReel, Modifier.weight(1f))
                                     // ActionButton(Icons.Default.Videocam, "Lancer un Live", RedAccent, onLiveStreaming, Modifier.weight(1f))
                                     ActionButton(Icons.Default.ShoppingBag, ts.viewOrders, Color(0xFF1565C0), onViewOrders, Modifier.weight(1f))
                                     ActionButton(Icons.Default.Group, ts.myGroupBuysMenus, GreenAccent, onGroupBuys, Modifier.weight(1f))

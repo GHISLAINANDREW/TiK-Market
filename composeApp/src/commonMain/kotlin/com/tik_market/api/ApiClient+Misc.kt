@@ -57,7 +57,7 @@ suspend fun ApiClient.uploadVideo(dataUrl: String, fileName: String): ApiVideoUp
 suspend fun ApiClient.uploadImageChunked(
     dataUrl: String,
     fileName: String,
-    chunkSize: Int = 512 * 1024, // 512KB per chunk (base64 chars)
+    chunkSize: Int = 524288, // 512KB per chunk (base64 chars)
     onProgress: (Float) -> Unit = {}
 ): String {
     val base64Data = dataUrl.substringAfter(",", dataUrl)
@@ -122,6 +122,11 @@ suspend fun ApiClient.fetchShopByVendor(): ApiShop? {
         null
     }
 }
+
+/** Idempotent POS sync. The server recognizes event_id so retries cannot double-decrement stock. */
+suspend fun ApiClient.syncPosEvent(body: String): String = post("/pos/sync.php", body)
+
+suspend fun ApiClient.fetchPosEvents(shopId: Int): String = get("/pos/sync.php?shop_id=$shopId")
 
 suspend fun ApiClient.fetchVendorStats(): ApiVendorStatsResponse {
     return try {

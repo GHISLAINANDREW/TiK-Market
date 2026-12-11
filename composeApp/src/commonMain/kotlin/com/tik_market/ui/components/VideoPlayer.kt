@@ -17,5 +17,16 @@ expect fun VideoPlayer(
     isPlaying: Boolean = true,
     quality: ConnectionQuality = ConnectionQuality.GOOD,
     onEnded: () -> Unit = {},
-    audioOnly: Boolean = false
+    audioOnly: Boolean = false,
+    isMuted: Boolean = true,
+    loop: Boolean = true
 )
+
+/** Detect audio URLs whose path does not explicitly tell the caller what kind of player to use. */
+internal fun isAudioMediaUrl(url: String): Boolean {
+    val path = url.substringBefore('#').substringBefore('?').lowercase()
+    val extension = path.substringAfterLast('.', "")
+    return extension in setOf("mp3", "m4a", "aac", "wav", "ogg", "oga", "opus", "flac", "aiff") ||
+        path.contains("/audio/") || path.contains("/voice/") || path.contains("/voices/") ||
+        path.contains("/music/")
+}

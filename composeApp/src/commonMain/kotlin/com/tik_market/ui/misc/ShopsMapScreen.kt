@@ -40,7 +40,7 @@ private fun calculateDistanceKm(lat1: Double, lng1: Double, lat2: Double, lng2: 
     val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
             kotlin.math.cos(lat1 * (kotlin.math.PI / 180.0)) * kotlin.math.cos(lat2 * (kotlin.math.PI / 180.0)) *
             kotlin.math.sin(dLng / 2) * kotlin.math.sin(dLng / 2)
-    val c = 2 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1 - a))
+    val c = 2.0 * kotlin.math.atan2(kotlin.math.sqrt(a), kotlin.math.sqrt(1.0 - a))
     return r * c
 }
 
@@ -356,9 +356,9 @@ private fun XenderProximityRadar(
                     else -> 0.88f
                 }
 
-                val angleRad = (index * (2 * kotlin.math.PI / totalShops) - kotlin.math.PI / 2).toFloat()
-                val offsetX = (130 * radiusFactor * kotlin.math.cos(angleRad)).dp
-                val offsetY = (130 * radiusFactor * kotlin.math.sin(angleRad)).dp
+                val angleRad = (index * (2.0 * kotlin.math.PI / totalShops) - kotlin.math.PI / 2.0).toFloat()
+                val offsetX = (130f * radiusFactor * kotlin.math.cos(angleRad)).dp
+                val offsetY = (130f * radiusFactor * kotlin.math.sin(angleRad)).dp
 
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,

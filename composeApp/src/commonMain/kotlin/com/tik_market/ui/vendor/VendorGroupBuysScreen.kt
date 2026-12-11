@@ -639,7 +639,7 @@ private fun VendorCreateGroupBuyDialog(
 
                 if (selectedProduct != null) {
                     val disc = discountPct.toDoubleOrNull() ?: 0.0
-                    val targetPrice = selectedProduct!!.price * (1 - disc / 100)
+                    val targetPrice = selectedProduct!!.price * (1.0 - disc / 100.0)
                     Spacer(Modifier.height(12.dp))
                     Surface(color = Green.copy(alpha = 0.05f), shape = RoundedCornerShape(8.dp)) {
                         Text(ts.finalClientPrice.replace("%s", FormatUtils.formatPrice(targetPrice)),

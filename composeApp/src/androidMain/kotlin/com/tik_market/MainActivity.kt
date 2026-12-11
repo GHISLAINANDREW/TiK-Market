@@ -93,6 +93,10 @@ class MainActivity : ComponentActivity() {
                 com.tik_market.ui.chat.handleSpeechResult(text)
             }
         }
+        if (requestCode == 301 && resultCode == RESULT_OK && data != null) {
+            val results = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)
+            if (!results.isNullOrEmpty()) com.tik_market.pos.PosSpeechRouter.deliver(results[0])
+        }
     }
 
     private fun checkSecurity() {

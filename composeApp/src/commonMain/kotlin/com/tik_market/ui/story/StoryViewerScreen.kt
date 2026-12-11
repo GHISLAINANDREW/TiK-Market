@@ -108,7 +108,9 @@ fun StoryViewerScreen(
 ) {
     var currentIndex by remember { mutableStateOf(initialIndex.coerceIn(0, stories.lastIndex)) }
     var progress by remember { mutableStateOf(0f) }
-    var isPaused by remember { mutableStateOf(false) }
+    var isPaused by remember {
+        mutableStateOf(stories.getOrNull(initialIndex)?.mediaType in setOf("voice", "audio"))
+    }
     var replyText by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -155,6 +157,17 @@ fun StoryViewerScreen(
     }
 
     val currentStory = stories.getOrNull(currentIndex) ?: return
+    LaunchedEffect(currentIndex) {
+        isPaused = currentStory.mediaType == "voice" || currentStory.mediaType == "audio"
+    }
+    val advanceStory = {
+        if (currentIndex < stories.lastIndex) {
+            currentIndex++
+            progress = 0f
+        } else {
+            onBack()
+        }
+    }
 
     // ── PRE-FETCHING ──
     LaunchedEffect(currentIndex) {
@@ -186,9 +199,15 @@ fun StoryViewerScreen(
             .pointerInput(currentStory.storyId) {
                 detectTapGestures(
                     onPress = {
-                        isPaused = true
+                        val audioStory = currentStory.mediaType == "voice" || currentStory.mediaType == "audio"
+                        if (!audioStory) isPaused = true
                         tryAwaitRelease()
-                        isPaused = false
+                        if (!audioStory) isPaused = false
+                    },
+                    onTap = {
+                        if (currentStory.mediaType == "voice" || currentStory.mediaType == "audio") {
+                            isPaused = !isPaused
+                        }
                     }
                 )
             }
@@ -201,7 +220,10 @@ fun StoryViewerScreen(
                 isPlaying = !isPaused,
                 quality = quality,
                 audioOnly = currentStory.mediaType == "voice" || currentStory.mediaType == "audio" ||
-                    currentStory.mediaType == "text" || !captionAudioUrl.isNullOrBlank()
+                    currentStory.mediaType == "text" || !captionAudioUrl.isNullOrBlank(),
+                isMuted = false,
+                loop = false,
+                onEnded = advanceStory
             )
         }
 
@@ -238,7 +260,6 @@ fun StoryViewerScreen(
                             shadowElevation = 8.dp,
                             modifier = Modifier
                                 .size(110.dp)
-                                .clickable { isPaused = !isPaused }
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -251,7 +272,7 @@ fun StoryViewerScreen(
                         }
                         Spacer(Modifier.height(20.dp))
                         Text(
-                            "🎙️ Story Vocale",
+                            if (currentStory.mediaType == "audio") "🎵 Story Audio" else "🎙️ Story Vocale",
                             fontSize = 24.sp,
                             fontWeight = FontWeight.ExtraBold,
                             color = Color.White
@@ -287,14 +308,9 @@ fun StoryViewerScreen(
                     modifier = Modifier.fillMaxSize(),
                     isPlaying = !isPaused,
                     quality = quality,
-                    onEnded = {
-                        if (currentIndex < stories.lastIndex) {
-                            currentIndex++
-                            progress = 0f
-                        } else {
-                            onBack()
-                        }
-                    }
+                    isMuted = true,
+                    onEnded = advanceStory,
+                    loop = false
                 )
             } else if (currentStory.imageUrl.isNotBlank()) {
                 var bitmap by remember(currentIndex, currentStory.imageUrl) {

@@ -74,7 +74,7 @@ class HomeViewModel(
             loadAll(isLoggedIn, force = true)
             
             val elapsed = Clock.System.now().toEpochMilliseconds() - startTime
-            if (elapsed < 600) delay(kotlin.time.Duration.parse("${600 - elapsed}ms"))
+            if (elapsed < 600L) delay(600L - elapsed)
             
             state = state.copy(isRefreshing = false)
         }

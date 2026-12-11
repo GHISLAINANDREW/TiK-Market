@@ -17,6 +17,7 @@ import com.tik_market.ui.vendor.ManageShopScreen
 import com.tik_market.ui.vendor.ProductForm
 import com.tik_market.ui.vendor.SubscribersScreen
 import com.tik_market.ui.vendor.VendorDashboardScreen
+import com.tik_market.ui.vendor.VendorPosScreen
 import com.tik_market.ui.vendor.VendorGroupBuysScreen
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -81,9 +82,11 @@ fun VendorFlow(
                 }
             },
             onSubscribers = { appState.navigateTo(NavScreen.VendorSubscribers) },
+            onOpenPos = { appState.navigateTo(NavScreen.VendorPos) },
             onLiveStreaming = { appState.navigateTo(NavScreen.LiveStreaming) },
             onPublishReel = { appState.navigateTo(NavScreen.CreateReel) }
         )
+        NavScreen.VendorPos -> VendorPosScreen(onBack = { appState.goBack() })
         NavScreen.ManageShop -> ManageShopScreen(
             onBack = { appState.goBack() },
             shopName = appState.vendorShopName,

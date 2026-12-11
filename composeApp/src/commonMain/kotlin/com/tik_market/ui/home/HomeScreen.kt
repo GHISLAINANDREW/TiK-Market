@@ -123,6 +123,13 @@ fun HomeScreen(
             showCaptionDialog = true
         }
     }
+    val pickAudio = rememberAudioPickerLauncher { result ->
+        if (result != null) {
+            pendingStoryDataUrl = result.dataUrl
+            pendingStoryFileName = result.fileName
+            showCaptionDialog = true
+        }
+    }
 
     // Effects
     LaunchedEffect(overrideCity, isLoggedIn) {
@@ -367,6 +374,7 @@ fun HomeScreen(
             onDismissStoryType = { showStoryTypeDialog = false },
             onPickPhoto = { showStoryTypeDialog = false; pickPhoto() },
             onPickVideo = { showStoryTypeDialog = false; pickVideo() },
+            onPickAudio = { showStoryTypeDialog = false; pickAudio() },
             onTextStory = { showStoryTypeDialog = false; showTextStoryDialog = true },
             onVoiceStory = { showStoryTypeDialog = false; showVoiceStoryDialog = true },
             showCaptionDialog = showCaptionDialog,
@@ -407,9 +415,11 @@ fun HomeScreen(
             onDismissVoiceStory = { showVoiceStoryDialog = false },
             voiceStoryMessage = voiceStoryMessage,
             onVoiceStoryMessageChange = { voiceStoryMessage = it },
-            onPublishVoiceStory = {
+            onPublishVoiceStory = { recordedAudioDataUrl ->
                 showVoiceStoryDialog = false
-                val audioUrl = selectedTrendingSound ?: "https://assets.mixkit.co/music/preview/mixkit-feeling-happy-5.mp3"
+                val audioUrl = recordedAudioDataUrl
+                    ?: selectedTrendingSound
+                    ?: "https://assets.mixkit.co/music/preview/mixkit-feeling-happy-5.mp3"
                 onAddStory(audioUrl, "voice", voiceStoryMessage.ifBlank { "Message vocal 🎙️" })
                 voiceStoryMessage = ""
                 selectedTrendingSound = null
@@ -667,10 +677,10 @@ private fun FiltersSection(
 }
 
 private fun colorToHex(color: Color): String {
-    val red = (color.red * 255).toInt()
-    val green = (color.green * 255).toInt()
-    val blue = (color.blue * 255).toInt()
-    return "#" + ((1 shl 24) + (red shl 16) + (green shl 8) + blue).toString(16).substring(1).uppercase()
+    fun channel(value: Float): String =
+        (value.coerceIn(0f, 1f) * 255f).toInt().toString(16).uppercase().padStart(2, '0')
+
+    return "#${channel(color.red)}${channel(color.green)}${channel(color.blue)}"
 }
 
 private data class StoryMusicTrack(
@@ -719,7 +729,9 @@ private fun TrendingSoundPicker(
         VideoPlayer(
             url = previewingUrl!!,
             modifier = Modifier.size(1.dp),
-            isPlaying = true
+            isPlaying = true,
+            audioOnly = true,
+            isMuted = false
         )
     }
 
@@ -857,6 +869,7 @@ private fun HomeDialogs(
     onDismissStoryType: () -> Unit,
     onPickPhoto: () -> Unit,
     onPickVideo: () -> Unit,
+    onPickAudio: () -> Unit,
     onTextStory: () -> Unit,
     onVoiceStory: () -> Unit,
     showCaptionDialog: Boolean,
@@ -888,6 +901,7 @@ private fun HomeDialogs(
             onDismiss = onDismissStoryType,
             onPickPhoto = onPickPhoto,
             onPickVideo = onPickVideo,
+            onPickAudio = onPickAudio,
             onTextStory = onTextStory,
             onVoiceStory = onVoiceStory
         )
@@ -1048,6 +1062,7 @@ private fun ModernStoryTypeDialog(
     onDismiss: () -> Unit,
     onPickPhoto: () -> Unit,
     onPickVideo: () -> Unit,
+    onPickAudio: () -> Unit,
     onTextStory: () -> Unit,
     onVoiceStory: () -> Unit
 ) {
@@ -1126,6 +1141,23 @@ private fun ModernStoryTypeDialog(
                         onClick = onVoiceStory
                     )
                 }
+
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    StoryTypeCard(
+                        title = "Audio",
+                        subtitle = "Choisir un fichier",
+                        icon = Icons.Default.AudioFile,
+                        gradient = androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(0xFF4776E6), Color(0xFF8E54E9))),
+                        modifier = Modifier.weight(1f),
+                        onClick = onPickAudio
+                    )
+                    Spacer(Modifier.weight(1f))
+                }
             }
         },
         confirmButton = {},
@@ -1191,6 +1223,7 @@ private fun VoiceStoryDialog(
     var isRecording by remember { mutableStateOf(false) }
     var recordingSec by remember { mutableStateOf(0) }
     var recordedVoiceDataUrl by remember { mutableStateOf<String?>(null) }
+    var recordingError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(isRecording) {
         if (isRecording) {
@@ -1239,12 +1272,17 @@ private fun VoiceStoryDialog(
                             .size(72.dp)
                             .clickable {
                                 if (!isRecording) {
+                                    recordingError = null
+                                    recordedVoiceDataUrl = null
                                     isRecording = true
                                     com.tik_market.ui.chat.startVoiceRecording()
                                 } else {
                                     isRecording = false
                                     com.tik_market.ui.chat.stopVoiceRecording { dataUrl, _ ->
                                         recordedVoiceDataUrl = dataUrl
+                                        if (dataUrl == null) {
+                                            recordingError = "Enregistrement indisponible. Vérifiez l’accès au micro et réessayez."
+                                        }
                                     }
                                 }
                             }
@@ -1275,6 +1313,13 @@ private fun VoiceStoryDialog(
                         color = Color(0xFF10B981),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp
+                    )
+                } else if (recordingError != null) {
+                    Text(
+                        recordingError!!,
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     )
                 } else {
                     Text(

@@ -252,6 +252,39 @@ actual fun rememberMediaPickerLauncher(
 }
 
 @Composable
+actual fun rememberAudioPickerLauncher(
+    onResult: (result: MediaPickResult?) -> Unit
+): () -> Unit {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) {
+            onResult(null)
+        } else {
+            scope.launch {
+                val fileName = getFileName(context, uri) ?: "audio"
+                val extension = fileName.substringAfterLast('.', "").lowercase()
+                val mimeType = context.contentResolver.getType(uri) ?: when (extension) {
+                    "m4a", "mp4" -> "audio/mp4"
+                    "wav" -> "audio/wav"
+                    "ogg", "oga" -> "audio/ogg"
+                    "opus" -> "audio/opus"
+                    "aac" -> "audio/aac"
+                    "webm" -> "audio/webm"
+                    else -> "audio/mpeg"
+                }
+                val dataUrl = contentUriToDataUrl(context, uri)?.replace(
+                    Regex("^data:[^;,]+"),
+                    "data:$mimeType"
+                )
+                onResult(dataUrl?.let { MediaPickResult(it, fileName, mimeType) })
+            }
+        }
+    }
+    return remember { { launcher.launch("audio/*") } }
+}
+
+@Composable
 actual fun rememberImagePickerLauncher(
     maxDimension: Int,
     onResult: (result: MediaPickResult?) -> Unit

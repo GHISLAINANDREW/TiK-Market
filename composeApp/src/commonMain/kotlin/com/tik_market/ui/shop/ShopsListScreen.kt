@@ -257,9 +257,9 @@ private fun calculateDistanceMeters(lat1: Double, lon1: Double, lat2: Double, lo
     val r = 6371000.0 // Earth radius in meters
     val dLat = (lat2 - lat1) * kotlin.math.PI / 180.0
     val dLon = (lon2 - lon1) * kotlin.math.PI / 180.0
-    val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+    val a = kotlin.math.sin(dLat / 2.0) * kotlin.math.sin(dLat / 2.0) +
             kotlin.math.cos(lat1 * kotlin.math.PI / 180.0) * kotlin.math.cos(lat2 * kotlin.math.PI / 180.0) *
-            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
-    val c = 2 * kotlin.math.asin(kotlin.math.sqrt(a))
+            kotlin.math.sin(dLon / 2.0) * kotlin.math.sin(dLon / 2.0)
+    val c = 2.0 * kotlin.math.asin(kotlin.math.sqrt(a))
     return r * c
 }

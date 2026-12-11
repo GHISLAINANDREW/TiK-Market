@@ -105,7 +105,7 @@ fun MainContent(appState: AppState, onExit: () -> Unit, scope: kotlinx.coroutine
     val hideBottomBar = appState.currentScreen in listOf(
         NavScreen.ProductDetail, NavScreen.Chat, NavScreen.Auth, NavScreen.WelcomeRole, NavScreen.Payment,
         NavScreen.ImageSearch, NavScreen.Checkout, NavScreen.AddProduct,
-        NavScreen.Compare, NavScreen.VendorDashboard, NavScreen.ShopPage,
+        NavScreen.Compare, NavScreen.VendorDashboard, NavScreen.VendorPos, NavScreen.ShopPage,
         NavScreen.StoryViewer, NavScreen.Reels, NavScreen.AdminDashboard, NavScreen.LiveShopping,
         NavScreen.LiveStreaming, NavScreen.Call
     )
@@ -206,7 +206,7 @@ fun AppNavigation(appState: AppState, scope: kotlinx.coroutines.CoroutineScope, 
             NavScreen.LiveStreaming, NavScreen.CreateReel, NavScreen.Reels,
             NavScreen.Call -> MainFlow(appState, scope, snackbarHostState, userCity)
 
-            NavScreen.VendorDashboard, NavScreen.ManageShop, NavScreen.AddProduct,
+            NavScreen.VendorDashboard, NavScreen.VendorPos, NavScreen.ManageShop, NavScreen.AddProduct,
             NavScreen.VendorOrders, NavScreen.VendorGroupBuys, NavScreen.VendorSubscribers,
             NavScreen.CreateShop, NavScreen.FollowedShops -> VendorFlow(appState, scope, snackbarHostState)
 
