@@ -21,7 +21,15 @@ private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): Str
 
 private var videoIdCounter = 0
 
-@JsFun("""(video) => { try { video.play().catch(function(){}); } catch(e){} }""")
+@JsFun("""(video) => { 
+    try { 
+        video.play().catch(function(err){ 
+            console.log('[VideoPlayer] Autoplay blocked, muting...', err);
+            video.muted = true;
+            video.play().catch(function(e){});
+        }); 
+    } catch(e){} 
+}""")
 private external fun playVideoJs(video: HTMLVideoElement)
 
 @JsFun("""(video) => { try { video.pause(); } catch(e){} }""")
@@ -38,7 +46,6 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-${++videoIdCounter}" }
 
-    // Keep the current stream stable while periodic network-quality estimates change.
     val safeUrl = remember(url) {
         com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
     }
@@ -47,6 +54,8 @@ actual fun VideoPlayer(
         val video = document.createElement("video") as HTMLVideoElement
         video.id = videoId
         video.src = safeUrl
+        video.crossOrigin = "anonymous"
+        video.preload = "auto"
         video.style.apply {
             position = "fixed"
             top = "0"
@@ -58,16 +67,15 @@ actual fun VideoPlayer(
             zIndex = "5"
             setProperty("pointer-events", "none")
         }
-        // Muted autoplay is allowed by modern browsers and prevents a blank first frame.
-        video.muted = !audioOnly
+        video.muted = false
         video.autoplay = true
         video.playsInline = true
         video.controls = false
         video.loop = false
 
-        // Handle video end
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
+        video.addEventListener("error", { e -> println("[VideoPlayer] Error loading video: $e") })
 
         document.body?.appendChild(video)
 
@@ -87,7 +95,6 @@ actual fun VideoPlayer(
         }
     }
 
-    // Update playback state
     LaunchedEffect(isPlaying) {
         val video = document.getElementById(videoId) as? HTMLVideoElement
         if (video != null) {

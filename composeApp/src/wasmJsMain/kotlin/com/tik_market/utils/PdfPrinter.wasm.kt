@@ -1,9 +1,6 @@
 package com.tik_market.utils
 
 import androidx.compose.runtime.Composable
-import kotlin.js.ExperimentalWasmJsInterop
-
-@OptIn(ExperimentalWasmJsInterop::class)
 @JsFun("""(htmlContent, jobName) => {
     try {
         const iframe = document.createElement('iframe');

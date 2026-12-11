@@ -85,7 +85,8 @@ kotlin {
 
 android {
     namespace = "com.tik_market"
-    compileSdk = 35
+    compileSdk = 37
+    buildToolsVersion = "36.0.0"
 
     val versionProps = Properties()
     val versionFile = project.rootProject.file("version.properties")
@@ -100,7 +101,7 @@ android {
     defaultConfig {
         applicationId = "com.tik_market.app"
         minSdk = 23
-        targetSdk = 35
+        targetSdk = 37
         versionCode = verCode
         versionName = verName
         multiDexEnabled = true
@@ -187,6 +188,6 @@ tasks.register("incrementVersion") {
     }
 }
 
-tasks.withType<org.jetbrains.kotlin.gradle.targets.wasm.binaryen.BinaryenExec>().configureEach {
+tasks.matching { it.name.lowercase().contains("binaryen") }.configureEach {
     enabled = false
 }

@@ -15,7 +15,6 @@ private fun adaptCloudinaryQuality(url: String, quality: ConnectionQuality): Str
         ConnectionQuality.MEDIUM -> "q_auto:good"
         ConnectionQuality.POOR -> "q_auto:low"
     }
-    // Cloudinary transformations belong in the URL path, not the query string.
     val clean = url.replace(Regex("[?&]q_auto:(low|good|eco)"), "")
     return clean.replaceFirst("/video/upload/", "/video/upload/f_auto,$level/")
 }
@@ -33,8 +32,6 @@ actual fun VideoPlayer(
 ) {
     val videoId = remember { "story-video-js-${++videoIdCounter}" }
 
-    // Do not change the source as connection estimates update: replacing src
-    // interrupts HTMLMediaElement.play() and produces AbortError in the browser.
     val safeUrl = remember(url) {
         com.tik_market.utils.UrlUtils.resolveSafeUrl(url)
     }
@@ -43,6 +40,8 @@ actual fun VideoPlayer(
         val video = document.createElement("video") as HTMLVideoElement
         video.id = videoId
         video.src = safeUrl
+        video.crossOrigin = "anonymous"
+        video.preload = "auto"
         val style = video.style
         style.setProperty("position", "fixed")
         style.setProperty("top", "0")
@@ -54,8 +53,7 @@ actual fun VideoPlayer(
         style.setProperty("z-index", "5")
         style.setProperty("pointer-events", "none")
         
-        // Start muted so browser autoplay policies allow the first frame to play.
-        video.muted = !audioOnly
+        video.muted = false
         video.autoplay = true
         video.setAttribute("playsinline", "true")
         video.setAttribute("webkit-playsinline", "true")
@@ -64,11 +62,16 @@ actual fun VideoPlayer(
 
         val onEndedHandler: (Event) -> Unit = { onEnded() }
         video.addEventListener("ended", onEndedHandler)
+        video.addEventListener("error", { e -> println("[VideoPlayer] Error loading video: $e") })
 
         document.body?.appendChild(video)
 
         video.load()
-        video.play().catch { }
+        video.play().catch { err ->
+            println("[VideoPlayer] Autoplay prevented, trying muted: $err")
+            video.muted = true
+            video.play().catch { }
+        }
 
         onDispose {
             try {
